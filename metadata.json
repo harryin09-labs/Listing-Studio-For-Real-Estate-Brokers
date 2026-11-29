@@ -1,0 +1,6 @@
+{
+  "name": "Listing Studio",
+  "description": "Turn home photos and a fact sheet into a 30 second vertical walkthrough reel and a full listing kit for Indian real estate brokers.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
