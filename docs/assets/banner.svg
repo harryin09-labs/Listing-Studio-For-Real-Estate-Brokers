@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480"><rect width="1200" height="480" rx="24" fill="#071A1C"/><path d="M780 0v480M900 0v480M1020 0v480M1140 0v480M780 120h420M780 240h420M780 360h420" stroke="#2A5458" opacity=".5"/><g font-family="Arial,sans-serif"><text x="64" y="80" fill="#D4AF6A" font-size="22" letter-spacing="4">HARPREET SINGH LAB</text><text x="64" y="200" fill="#F5EFE3" font-size="82" font-weight="bold">Listing Studio</text><text x="68" y="258" fill="#D4AF6A" font-size="28">AI real estate marketing workspace</text><text x="68" y="312" fill="#BFD3CF" font-size="23">Property photos. Professional reels. Complete listing kits.</text><rect x="68" y="360" width="375" height="52" rx="12" fill="#D4AF6A"/><text x="255" y="394" text-anchor="middle" fill="#071A1C" font-size="20" font-weight="bold">CREATE · EDIT · EXPORT</text></g><rect x="916" y="82" width="208" height="316" rx="24" fill="#0F2E2E" stroke="#D4AF6A" stroke-width="3"/><path d="M950 220l70-65 70 65v80H950z" fill="#133A3D" stroke="#D4AF6A" stroke-width="5"/><path d="M1000 300v-55h40v55" fill="none" stroke="#D4AF6A" stroke-width="4"/><path d="M944 335h150M944 352h110" stroke="#BFD3CF" stroke-width="6" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="365" viewBox="0 0 1280 365" role="img" aria-labelledby="title desc">
+  <title id="title">Listing Studio</title><desc id="desc">Harpreet Singh Lab real estate marketing workspace, with a brass architectural floor plan.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#071A1C"/><stop offset="1" stop-color="#133A3D"/></linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#BFD3CF" stroke-opacity=".13"/></pattern>
+  </defs>
+  <rect width="1280" height="365" rx="22" fill="url(#bg)"/>
+  <rect x="796" y="26" width="450" height="313" rx="16" fill="url(#grid)"/>
+  <rect x="30" y="28" width="1219" height="309" rx="13" fill="none" stroke="#BFD3CF" stroke-opacity=".28"/>
+  <g transform="translate(68 57)">
+    <rect width="45" height="45" rx="9" fill="#0F2E2E" stroke="#D4AF6A"/>
+    <path d="M8 22 22.5 10 37 22M12 20v15h21V20M19 35V25h7v10" fill="none" stroke="#D4AF6A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <text x="131" y="86" fill="#D4AF6A" font-family="sans-serif" font-size="22" font-weight="600" letter-spacing="4">HARPREET SINGH LAB</text>
+  <text x="65" y="208" fill="#F5EFE3" font-family="Georgia, serif" font-size="105" letter-spacing="-5">Listing Studio</text>
+  <path d="M72 236h535" stroke="#D4AF6A" opacity=".7"/>
+  <text x="71" y="285" fill="#BFD3CF" font-family="sans-serif" font-size="29">Walkthrough reels &amp; listing kits</text>
+  <g transform="translate(839 62)" fill="none" stroke="#D4AF6A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 72 189 0l180 72-180 73Z" fill="#0F2E2E"/>
+    <path d="m8 72 181 73 180-73v84l-180 73L8 156Z" fill="#0F2E2E"/>
+    <path d="M189 145v84m0-84L189 0M8 72l181 73 180-73M99 36l181 73m-181 0L280 36M8 113l181 73 180-73" opacity=".7"/>
+    <path d="m231 87 47 19-29 12-47-19zM39 65l52-21 26 11-52 21zM167 31l23-9 22 9-22 10z" fill="#D4AF6A" fill-opacity=".2"/>
+  </g>
+</svg>

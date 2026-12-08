@@ -104,17 +104,19 @@ export default function Station4PriceCard({
   ];
 
   const inputClass =
-    'w-full rounded-xl border border-[#2A5458] bg-[#071A1C] px-3 py-2 text-sm text-[#F5EFE3] focus:border-[#D4AF6A] focus:outline-none';
+    'w-full rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-ivory)] focus:border-[var(--accent-brass)] focus:outline-none';
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
       {/* Left: Scaled 1080 x 1920 Preview */}
       <div className="flex flex-col items-center gap-4">
-        <div className="w-full max-w-[290px] overflow-hidden rounded-2xl border border-[#2A5458] bg-[#071A1C] shadow-xl">
+        <div className="w-full max-w-[290px] overflow-hidden rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)] shadow-xl">
           <canvas
             ref={canvasRef}
             width={CARD_WIDTH}
             height={CARD_HEIGHT}
+            role="img"
+            aria-label={`Price card preview for ${data.line}, ${data.price}`}
             className="block aspect-[9/16] w-full h-auto"
           />
         </div>
@@ -127,7 +129,7 @@ export default function Station4PriceCard({
           <span>Download PNG</span>
         </button>
         {downloadMsg && (
-          <p className="text-center text-xs text-[#BFD3CF]">{downloadMsg}</p>
+          <p role="status" className="text-center text-xs text-[var(--text-soft)]">{downloadMsg}</p>
         )}
       </div>
 
@@ -135,8 +137,8 @@ export default function Station4PriceCard({
       <div className="min-w-0 space-y-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <span className="mb-1.5 block text-xs font-medium text-[#BFD3CF]">Look</span>
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#2A5458] bg-[#071A1C] p-1">
+            <span className="mb-1.5 block text-xs font-medium text-[var(--text-soft)]">Look</span>
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)] p-1">
               {looks.map((look) => (
                 <button
                   key={look.id}
@@ -148,7 +150,7 @@ export default function Station4PriceCard({
                   className={`rounded-lg py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     settings.look === look.id
                       ? 'bg-[#D4AF6A] text-[#071A1C]'
-                      : 'text-[#BFD3CF] hover:text-[#F5EFE3]'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text-ivory)]'
                   }`}
                 >
                   {look.label}
@@ -158,8 +160,8 @@ export default function Station4PriceCard({
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-medium text-[#BFD3CF]">Background</span>
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#2A5458] bg-[#071A1C] p-1">
+            <span className="mb-1.5 block text-xs font-medium text-[var(--text-soft)]">Background</span>
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)] p-1">
               {bgModes.map((mode) => (
                 <button
                   key={mode.id}
@@ -172,7 +174,7 @@ export default function Station4PriceCard({
                   className={`rounded-lg py-1.5 text-xs font-semibold transition-colors disabled:opacity-35 cursor-pointer ${
                     settings.bgMode === mode.id
                       ? 'bg-[#D4AF6A] text-[#071A1C]'
-                      : 'text-[#BFD3CF] hover:text-[#F5EFE3]'
+                      : 'text-[var(--text-soft)] hover:text-[var(--text-ivory)]'
                   }`}
                 >
                   {mode.label}
@@ -184,11 +186,11 @@ export default function Station4PriceCard({
 
         {/* Photo selector & Photo strength slider */}
         {settings.bgMode !== 'plain' && reelPhotos.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#2A5458]/80 bg-[#071A1C]/65 p-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--border-teal)]/80 bg-[var(--bg-base)]/65 p-4 sm:grid-cols-2">
             <div>
-              <div className="mb-1.5 flex items-center justify-between text-xs text-[#BFD3CF]">
+              <div className="mb-1.5 flex items-center justify-between text-xs text-[var(--text-soft)]">
                 <label htmlFor="photo-strength-slider">Photo strength</label>
-                <span className="font-mono-label text-[#D4AF6A] tabular-nums">
+                <span className="font-mono-label text-[var(--accent-brass)] tabular-nums">
                   {settings.photoStrength}%
                 </span>
               </div>
@@ -208,7 +210,7 @@ export default function Station4PriceCard({
 
             {settings.bgMode === 'photo' && (
               <div>
-                <label htmlFor="price-card-photo-pick" className="mb-1.5 block text-xs text-[#BFD3CF]">
+                <label htmlFor="price-card-photo-pick" className="mb-1.5 block text-xs text-[var(--text-soft)]">
                   Chosen reel photo
                 </label>
                 <select
@@ -217,7 +219,7 @@ export default function Station4PriceCard({
                   onChange={(e) =>
                     onChangeSettings({ ...settings, selectedPhotoIndex: Number(e.target.value) })
                   }
-                  className="w-full rounded-xl border border-[#2A5458] bg-[#0F2E2E] px-3 py-2 text-xs text-[#F5EFE3] focus:border-[#D4AF6A] focus:outline-none"
+                  className="w-full rounded-xl border border-[var(--border-teal)] bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--text-ivory)] focus:border-[var(--accent-brass)] focus:outline-none"
                 >
                   {reelPhotos.map((p, i) => (
                     <option key={p.id} value={i}>
@@ -233,7 +235,7 @@ export default function Station4PriceCard({
         {/* Editable card values */}
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
-            <label htmlFor="pc-tag" className="mb-1 block text-xs text-[#BFD3CF]">
+            <label htmlFor="pc-tag" className="mb-1 block text-xs text-[var(--text-soft)]">
               Tag pill
             </label>
             <input
@@ -246,7 +248,7 @@ export default function Station4PriceCard({
           </div>
 
           <div>
-            <label htmlFor="pc-price" className="mb-1 block text-xs text-[#BFD3CF]">
+            <label htmlFor="pc-price" className="mb-1 block text-xs text-[var(--text-soft)]">
               Price
             </label>
             <input
@@ -259,7 +261,7 @@ export default function Station4PriceCard({
           </div>
 
           <div className="sm:col-span-2">
-            <label htmlFor="pc-line" className="mb-1 block text-xs text-[#BFD3CF]">
+            <label htmlFor="pc-line" className="mb-1 block text-xs text-[var(--text-soft)]">
               Home line
             </label>
             <input
@@ -272,7 +274,7 @@ export default function Station4PriceCard({
           </div>
 
           <div>
-            <label htmlFor="pc-fact-1" className="mb-1 block text-xs text-[#BFD3CF]">
+            <label htmlFor="pc-fact-1" className="mb-1 block text-xs text-[var(--text-soft)]">
               Fact column 1
             </label>
             <input
@@ -285,7 +287,7 @@ export default function Station4PriceCard({
           </div>
 
           <div>
-            <label htmlFor="pc-fact-2" className="mb-1 block text-xs text-[#BFD3CF]">
+            <label htmlFor="pc-fact-2" className="mb-1 block text-xs text-[var(--text-soft)]">
               Fact column 2
             </label>
             <input
@@ -298,7 +300,7 @@ export default function Station4PriceCard({
           </div>
 
           <div>
-            <label htmlFor="pc-fact-3" className="mb-1 block text-xs text-[#BFD3CF]">
+            <label htmlFor="pc-fact-3" className="mb-1 block text-xs text-[var(--text-soft)]">
               Fact column 3
             </label>
             <input
@@ -311,7 +313,7 @@ export default function Station4PriceCard({
           </div>
 
           <div>
-            <label htmlFor="pc-cta" className="mb-1 block text-xs text-[#BFD3CF]">
+            <label htmlFor="pc-cta" className="mb-1 block text-xs text-[var(--text-soft)]">
               Call to action (split at first comma)
             </label>
             <input
@@ -324,16 +326,16 @@ export default function Station4PriceCard({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#2A5458]/60 pt-4">
-          <p className="text-xs text-[#BFD3CF]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-teal)]/60 pt-4">
+          <p className="text-xs text-[var(--text-soft)]">
             This exact card also plays as the closing end card of your reel.
           </p>
           <button
             type="button"
             onClick={onComplete}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#D4AF6A] bg-[#D4AF6A]/15 px-4 py-2 text-xs font-semibold text-[#F5EFE3] transition-colors hover:bg-[#D4AF6A]/25 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--accent-brass)] bg-[#D4AF6A]/15 px-4 py-2 text-xs font-semibold text-[var(--text-ivory)] transition-colors hover:bg-[#D4AF6A]/25 whitespace-nowrap cursor-pointer"
           >
-            <Check className="h-4 w-4 text-[#D4AF6A]" />
+            <Check className="h-4 w-4 text-[var(--accent-brass)]" />
             <span>{isDone ? 'Price card saved' : 'Use this price card'}</span>
           </button>
         </div>

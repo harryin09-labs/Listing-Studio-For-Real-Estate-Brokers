@@ -25,10 +25,10 @@ interface Station2PhotosProps {
 }
 
 const FLAG_STYLES: Record<Exclude<PhotoQualityFlag, ''>, string> = {
-  good: 'text-[#9CD3B0]',
-  dark: 'text-[#E7C88B]',
-  blurry: 'text-[#F2A68D]',
-  tilted: 'text-[#E7C88B]',
+  good: 'text-[var(--signal-good)]',
+  dark: 'text-[var(--signal-warn)]',
+  blurry: 'text-[var(--signal-error)]',
+  tilted: 'text-[var(--signal-warn)]',
 };
 
 export default function Station2Photos({
@@ -40,6 +40,7 @@ export default function Station2Photos({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [processingFiles, setProcessingFiles] = useState(false);
+  const [comparisonId, setComparisonId] = useState<string | null>(null);
   const [holdingId, setHoldingId] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>('');
@@ -251,8 +252,8 @@ export default function Station2Photos({
         }}
         className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-9 text-center transition-colors cursor-pointer ${
           isDragging
-            ? 'border-[#D4AF6A] bg-[#D4AF6A]/10'
-            : 'border-[#2A5458] bg-[#071A1C]/65 hover:border-[#D4AF6A]/70'
+            ? 'border-[var(--accent-brass)] bg-[#D4AF6A]/10'
+            : 'border-[var(--border-teal)] bg-[var(--bg-base)]/65 hover:border-[var(--accent-brass)]/70'
         }`}
       >
         <input
@@ -263,28 +264,28 @@ export default function Station2Photos({
           className="hidden"
           onChange={(e) => void handleFiles(e.target.files)}
         />
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#2A5458] bg-[#0F2E2E] text-[#D4AF6A]">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-panel)] text-[var(--accent-brass)]">
           {processingFiles ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
         </div>
-        <p className="font-display text-base font-semibold text-[#F5EFE3]">
+        <p className="font-display text-base font-semibold text-[var(--text-ivory)]">
           {processingFiles ? 'Applying local auto light fix...' : 'Drop up to 20 JPEG or PNG home photos here'}
         </p>
-        <p className="mt-1 text-xs text-[#BFD3CF]">
+        <p className="mt-1 text-xs text-[var(--text-soft)]">
           Or click to browse. Auto light balances brightness and white balance locally without adding anything.
         </p>
-        <p className="font-mono-label mt-2 text-xs text-[#D4AF6A] tabular-nums">
+        <p className="font-mono-label mt-2 text-xs text-[var(--accent-brass)] tabular-nums">
           {photos.length} of 20 photos uploaded · {reelPhotos.length} ticked for reel (need 3 to 8)
         </p>
       </div>
 
       {statusMessage && (
-        <div className="rounded-xl border border-[#2A5458] bg-[#071A1C]/80 px-4 py-2.5 text-xs text-[#BFD3CF]">
+        <div className="rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)]/80 px-4 py-2.5 text-xs text-[var(--text-soft)]">
           {statusMessage}
         </div>
       )}
 
       {errorMessage && (
-        <div className="rounded-xl border border-[#D4AF6A]/60 bg-[#D4AF6A]/10 px-4 py-2.5 text-xs font-medium text-[#F5EFE3]">
+        <div className="rounded-xl border border-[var(--accent-brass)]/60 bg-[#D4AF6A]/10 px-4 py-2.5 text-xs font-medium text-[var(--text-ivory)]">
           {errorMessage}
         </div>
       )}
@@ -293,16 +294,16 @@ export default function Station2Photos({
       {photos.length > 0 && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-[#BFD3CF]">
+            <p className="text-xs text-[var(--text-soft)]">
               Hold down on any photo thumbnail to peek at the untouched original.
             </p>
             <button
               type="button"
               onClick={() => void handleAnalyzeWithAi()}
               disabled={analyzing || reelPhotos.length === 0}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#D4AF6A]/70 bg-[#D4AF6A]/12 px-4 py-2 text-xs font-semibold text-[#F5EFE3] transition-colors hover:bg-[#D4AF6A]/22 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--accent-brass)]/70 bg-[#D4AF6A]/12 px-4 py-2 text-xs font-semibold text-[var(--text-ivory)] transition-colors hover:bg-[#D4AF6A]/22 disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
-              {analyzing ? <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D4AF6A]" /> : <Sparkles className="h-3.5 w-3.5 text-[#D4AF6A]" />}
+              {analyzing ? <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-brass)]" /> : <Sparkles className="h-3.5 w-3.5 text-[var(--accent-brass)]" />}
               <span>{analyzing ? 'Google AI Studio is looking...' : 'Google AI Studio, look at my photos'}</span>
             </button>
           </div>
@@ -315,8 +316,8 @@ export default function Station2Photos({
               return (
                 <div
                   key={photo.id}
-                  className={`flex flex-col overflow-hidden rounded-2xl border bg-[#071A1C] transition-colors ${
-                    photo.inReel ? 'border-[#D4AF6A]/65' : 'border-[#2A5458]'
+                  className={`flex flex-col overflow-hidden rounded-2xl border bg-[var(--bg-base)] transition-colors ${
+                    photo.inReel ? 'border-[var(--accent-brass)]/65' : 'border-[var(--border-teal)]'
                   }`}
                 >
                   {/* Hold-to-compare preview */}
@@ -333,7 +334,7 @@ export default function Station2Photos({
                       draggable={false}
                       className="h-full w-full object-cover"
                     />
-                    <div className="pointer-events-none absolute top-2 left-2 rounded-lg bg-[#071A1C]/82 px-2.5 py-1 text-[11px] font-medium text-[#F5EFE3]">
+                    <div className="pointer-events-none absolute top-2 left-2 rounded-lg bg-[var(--bg-base)]/82 px-2.5 py-1 text-[11px] font-medium text-[var(--text-ivory)]">
                       {isHolding ? 'Original (holding)' : photo.useAutoLight ? 'Auto light' : 'Original'}
                     </div>
                     <button
@@ -343,27 +344,38 @@ export default function Station2Photos({
                         removePhoto(photo.id);
                       }}
                       aria-label={`Remove ${photo.roomName}`}
-                      className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-lg bg-[#071A1C]/80 text-[#BFD3CF] transition-colors hover:bg-[#071A1C] hover:text-[#F5EFE3] cursor-pointer"
+                      className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--bg-base)]/80 text-[var(--text-soft)] transition-colors hover:bg-[var(--bg-base)] hover:text-[var(--text-ivory)] cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
-                    <div className="pointer-events-none absolute right-2 bottom-2 flex items-center gap-1 rounded-md bg-[#071A1C]/75 px-2 py-0.5 text-[10px] text-[#BFD3CF]">
+                    <div className="pointer-events-none absolute right-2 bottom-2 flex items-center gap-1 rounded-md bg-[var(--bg-base)]/75 px-2 py-0.5 text-[10px] text-[var(--text-soft)]">
                       <Eye className="h-3 w-3" />
                       <span>Hold for original</span>
                     </div>
                   </div>
 
+                  <button type="button" aria-expanded={comparisonId === photo.id}
+                    onClick={() => setComparisonId(comparisonId === photo.id ? null : photo.id)}
+                    className="m-2 self-start rounded-lg px-2 py-1 text-xs font-semibold text-[var(--accent-brass)]">
+                    {comparisonId === photo.id ? 'Hide comparison' : 'Compare lighting'}
+                  </button>
+                  {comparisonId === photo.id && (
+                    <div className="grid grid-cols-2 gap-1 px-2 text-center text-xs text-[var(--text-soft)]">
+                      <figure><img className="aspect-[4/3] w-full rounded object-cover" src={photo.originalUrl} alt="" /><figcaption>Original</figcaption></figure>
+                      <figure><img className="aspect-[4/3] w-full rounded object-cover" src={photo.fixedUrl} alt="" /><figcaption>Auto light</figcaption></figure>
+                    </div>
+                  )}
                   {/* Controls */}
                   <div className="flex flex-1 flex-col gap-3 p-3.5">
                     {/* Auto light / Original switch */}
-                    <div className="grid grid-cols-2 rounded-lg border border-[#2A5458] bg-[#0F2E2E] p-0.5">
+                    <div className="grid grid-cols-2 rounded-lg border border-[var(--border-teal)] bg-[var(--bg-panel)] p-0.5">
                       <button
                         type="button"
                         onClick={() => toggleAutoLight(photo.id, true)}
                         className={`rounded-md py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                           photo.useAutoLight
                             ? 'bg-[#D4AF6A] text-[#071A1C]'
-                            : 'text-[#BFD3CF] hover:text-[#F5EFE3]'
+                            : 'text-[var(--text-soft)] hover:text-[var(--text-ivory)]'
                         }`}
                       >
                         Auto light
@@ -374,7 +386,7 @@ export default function Station2Photos({
                         className={`rounded-md py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                           !photo.useAutoLight
                             ? 'bg-[#D4AF6A] text-[#071A1C]'
-                            : 'text-[#BFD3CF] hover:text-[#F5EFE3]'
+                            : 'text-[var(--text-soft)] hover:text-[var(--text-ivory)]'
                         }`}
                       >
                         Original
@@ -383,19 +395,19 @@ export default function Station2Photos({
 
                     {/* Room name */}
                     <div>
-                      <label className="mb-1 block text-[11px] text-[#BFD3CF]">Room name</label>
+                      <label className="mb-1 block text-[11px] text-[var(--text-soft)]">Room name</label>
                       <input
                         type="text"
                         value={photo.roomName}
                         onChange={(e) => updateRoomName(photo.id, e.target.value)}
                         placeholder="e.g. Living room"
-                        className="w-full rounded-lg border border-[#2A5458] bg-[#0F2E2E] px-2.5 py-1.5 text-xs text-[#F5EFE3] focus:border-[#D4AF6A] focus:outline-none"
+                        className="w-full rounded-lg border border-[var(--border-teal)] bg-[var(--bg-panel)] px-2.5 py-1.5 text-xs text-[var(--text-ivory)] focus:border-[var(--accent-brass)] focus:outline-none"
                       />
                     </div>
 
                     {/* AI detail & quality flag if inspected */}
                     {(photo.detail || photo.flag) && (
-                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#BFD3CF]">
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[var(--text-soft)]">
                         <span className="truncate">{photo.detail || 'Inspected'}</span>
                         {photo.flag && (
                           <span className={`font-mono-label uppercase ${FLAG_STYLES[photo.flag]}`}>
@@ -406,7 +418,7 @@ export default function Station2Photos({
                     )}
 
                     {/* In reel tick */}
-                    <label className="mt-auto flex items-center justify-between border-t border-[#2A5458]/50 pt-2.5 text-xs text-[#F5EFE3] cursor-pointer">
+                    <label className="mt-auto flex items-center justify-between border-t border-[var(--border-teal)]/50 pt-2.5 text-xs text-[var(--text-ivory)] cursor-pointer">
                       <span>In reel</span>
                       <input
                         type="checkbox"
@@ -425,12 +437,12 @@ export default function Station2Photos({
 
       {/* Ordered Reel Photos List */}
       {reelPhotos.length > 0 && (
-        <div className="rounded-2xl border border-[#2A5458] bg-[#071A1C]/75 p-4">
+        <div className="rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)]/75 p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h4 className="font-display text-sm font-semibold text-[#F5EFE3]">
+            <h4 className="font-display text-sm font-semibold text-[var(--text-ivory)]">
               Reel photos order ({reelPhotos.length})
             </h4>
-            <span className="text-xs text-[#BFD3CF]">
+            <span className="text-xs text-[var(--text-soft)]">
               {reelCountValid ? 'Ready for a 30 second walkthrough' : 'Tick between 3 and 8 photos'}
             </span>
           </div>
@@ -439,19 +451,19 @@ export default function Station2Photos({
             {reelPhotos.map((photo, idx) => (
               <div
                 key={photo.id}
-                className="flex items-center gap-3 rounded-xl border border-[#2A5458]/70 bg-[#0F2E2E] px-3 py-2"
+                className="flex items-center gap-3 rounded-xl border border-[var(--border-teal)]/70 bg-[var(--bg-panel)] px-3 py-2"
               >
-                <span className="font-mono-label w-6 text-center text-xs font-semibold text-[#D4AF6A] tabular-nums">
+                <span className="font-mono-label w-6 text-center text-xs font-semibold text-[var(--accent-brass)] tabular-nums">
                   {idx + 1}
                 </span>
                 <img
                   src={getActivePhotoUrl(photo)}
                   alt={photo.roomName}
-                  className="h-11 w-14 shrink-0 rounded-lg object-cover border border-[#2A5458]"
+                  className="h-11 w-14 shrink-0 rounded-lg object-cover border border-[var(--border-teal)]"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-[#F5EFE3]">{photo.roomName}</p>
-                  <p className="truncate text-xs text-[#BFD3CF]">
+                  <p className="truncate text-sm font-medium text-[var(--text-ivory)]">{photo.roomName}</p>
+                  <p className="truncate text-xs text-[var(--text-soft)]">
                     {photo.useAutoLight ? 'Auto light' : 'Original'}
                     {photo.detail ? ` · ${photo.detail}` : ''}
                     {photo.flag ? ` · ${photo.flag}` : ''}
@@ -463,7 +475,7 @@ export default function Station2Photos({
                     disabled={idx === 0}
                     onClick={() => moveReelPhoto(idx, -1)}
                     aria-label="Move photo up"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#2A5458] bg-[#071A1C] text-[#F5EFE3] transition-colors hover:border-[#D4AF6A] disabled:opacity-35 cursor-pointer"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-teal)] bg-[var(--bg-base)] text-[var(--text-ivory)] transition-colors hover:border-[var(--accent-brass)] disabled:opacity-35 cursor-pointer"
                   >
                     <ArrowUp className="h-3.5 w-3.5" />
                   </button>
@@ -472,7 +484,7 @@ export default function Station2Photos({
                     disabled={idx === reelPhotos.length - 1}
                     onClick={() => moveReelPhoto(idx, 1)}
                     aria-label="Move photo down"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#2A5458] bg-[#071A1C] text-[#F5EFE3] transition-colors hover:border-[#D4AF6A] disabled:opacity-35 cursor-pointer"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-teal)] bg-[var(--bg-base)] text-[var(--text-ivory)] transition-colors hover:border-[var(--accent-brass)] disabled:opacity-35 cursor-pointer"
                   >
                     <ArrowDown className="h-3.5 w-3.5" />
                   </button>
@@ -484,8 +496,8 @@ export default function Station2Photos({
       )}
 
       {/* Footer Action */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#2A5458]/60 pt-4">
-        <p className="text-xs text-[#BFD3CF]">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-teal)]/60 pt-4">
+        <p className="text-xs text-[var(--text-soft)]">
           {reelPhotos.length < 3
             ? `Upload and tick at least ${3 - reelPhotos.length} more photo${3 - reelPhotos.length === 1 ? '' : 's'} (3 to 8 required).`
             : reelPhotos.length > 8

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { VoiceMode, VoiceState } from '../types';
 import { countWords } from '../utils/templateKit';
+import { decodeAudio } from '../utils/voice';
 import { playClickTick } from '../utils/sound';
 
 interface Station5VoiceProps {
@@ -17,24 +18,6 @@ interface Station5VoiceProps {
   onChangeVoice: (next: VoiceState, newDuration?: number) => void;
   isDone: boolean;
   onComplete: () => void;
-}
-
-async function decodeAudioFile(blob: Blob): Promise<{ buffer: AudioBuffer | null; duration: number }> {
-  const arrayBuffer = await blob.arrayBuffer();
-  const AudioCtx =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  if (!AudioCtx) return { buffer: null, duration: 0 };
-
-  const ctx = new AudioCtx();
-  try {
-    const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
-    return { buffer: decoded, duration: decoded.duration };
-  } catch {
-    return { buffer: null, duration: 0 };
-  } finally {
-    void ctx.close();
-  }
 }
 
 export default function Station5Voice({
@@ -127,7 +110,7 @@ export default function Station5Voice({
         const blob = new Blob(chunksRef.current, { type: blobType });
         if (voiceState.audioUrl) URL.revokeObjectURL(voiceState.audioUrl);
         const url = URL.createObjectURL(blob);
-        const { buffer, duration } = await decodeAudioFile(blob);
+        const { buffer, duration } = await decodeAudio(await blob.arrayBuffer());
 
         const ext = blobType.includes('mp4') ? 'm4a' : 'webm';
         onChangeVoice(
@@ -172,7 +155,7 @@ export default function Station5Voice({
     try {
       if (voiceState.audioUrl) URL.revokeObjectURL(voiceState.audioUrl);
       const url = URL.createObjectURL(file);
-      const { buffer, duration } = await decodeAudioFile(file);
+      const { buffer, duration } = await decodeAudio(await file.arrayBuffer());
       if (!buffer && duration === 0) {
         setUploadError('Could not decode this audio file. Please upload a standard wav, mp3, m4a or webm file.');
         return;
@@ -209,12 +192,12 @@ export default function Station5Voice({
       {/* Editable Voice Script with Live Word Count */}
       <div>
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="voice-script-box" className="text-xs font-medium text-[#BFD3CF]">
+          <label htmlFor="voice-script-box" className="text-xs font-medium text-[var(--text-soft)]">
             Voice script
           </label>
           <span
             className={`font-mono-label text-xs tabular-nums ${
-              inWordRange ? 'text-[#9CD3B0]' : 'text-[#D4AF6A]'
+              inWordRange ? 'text-[var(--signal-good)]' : 'text-[var(--accent-brass)]'
             }`}
           >
             {words} words · aim 55 to 70
@@ -226,12 +209,12 @@ export default function Station5Voice({
           value={voiceScript}
           onChange={(e) => onChangeScript(e.target.value)}
           placeholder="Your 30 second walkthrough narration appears here once Station 3 writes the kit."
-          className="w-full rounded-xl border border-[#2A5458] bg-[#071A1C] p-3.5 text-sm leading-relaxed text-[#F5EFE3] placeholder-[#BFD3CF]/45 focus:border-[#D4AF6A] focus:outline-none"
+          className="w-full rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)] p-3.5 text-sm leading-relaxed text-[var(--text-ivory)] placeholder-[var(--text-soft)]/45 focus:border-[var(--accent-brass)] focus:outline-none"
         />
       </div>
 
       {/* Mode Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#2A5458] bg-[#071A1C] p-1.5">
+      <div className="flex flex-wrap gap-1.5 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)] p-1.5">
         {tabs.map((tab) => {
           const active = voiceState.mode === tab.id;
           return (
@@ -242,7 +225,7 @@ export default function Station5Voice({
               className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 active
                   ? 'bg-[#D4AF6A] text-[#071A1C]'
-                  : 'text-[#BFD3CF] hover:bg-[#0F2E2E] hover:text-[#F5EFE3]'
+                  : 'text-[var(--text-soft)] hover:bg-[var(--bg-panel)] hover:text-[var(--text-ivory)]'
               }`}
             >
               {tab.label}
@@ -253,13 +236,13 @@ export default function Station5Voice({
 
       {/* Tab 1: Record My Voice */}
       {voiceState.mode === 'record' && (
-        <div className="space-y-4 rounded-2xl border border-[#2A5458] bg-[#071A1C]/80 p-5">
+        <div className="space-y-4 rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)]/80 p-5">
           {/* Large Teleprompter */}
-          <div className="rounded-xl border border-[#2A5458]/80 bg-[#0B2224] p-5">
-            <p className="font-mono-label mb-2 text-[11px] uppercase tracking-widest text-[#D4AF6A]">
+          <div className="rounded-xl border border-[var(--border-teal)]/80 bg-[#0B2224] p-5">
+            <p className="font-mono-label mb-2 text-[11px] uppercase tracking-widest text-[var(--accent-brass)]">
               Teleprompter
             </p>
-            <p className="font-display text-xl leading-relaxed font-medium text-[#F5EFE3] sm:text-2xl">
+            <p className="font-display text-xl leading-relaxed font-medium text-[var(--text-ivory)] sm:text-2xl">
               {voiceScript.trim() || 'Write your kit in Station 3 or type your narration above to read from this teleprompter.'}
             </p>
           </div>
@@ -278,22 +261,22 @@ export default function Station5Voice({
               <button
                 type="button"
                 onClick={stopRecording}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#D4AF6A] bg-[#D4AF6A]/20 px-5 py-2.5 text-sm font-semibold text-[#F5EFE3] transition-colors hover:bg-[#D4AF6A]/30 whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--accent-brass)] bg-[#D4AF6A]/20 px-5 py-2.5 text-sm font-semibold text-[var(--text-ivory)] transition-colors hover:bg-[#D4AF6A]/30 whitespace-nowrap cursor-pointer"
               >
-                <Square className="h-4 w-4 fill-current text-[#D4AF6A]" />
+                <Square className="h-4 w-4 fill-current text-[var(--accent-brass)]" />
                 <span>Stop ({recordSeconds}s)</span>
               </button>
             )}
 
             {voiceState.audioUrl && !isRecording && (
-              <span className="font-mono-label text-xs text-[#9CD3B0] tabular-nums">
+              <span className="font-mono-label text-xs text-[var(--signal-good)] tabular-nums">
                 Recorded {voiceState.duration.toFixed(1)}s · Page timings updated (+0.9s end hold)
               </span>
             )}
           </div>
 
           {micError && (
-            <div className="rounded-xl border border-[#D4AF6A]/65 bg-[#D4AF6A]/10 px-4 py-2.5 text-xs font-medium text-[#F5EFE3]">
+            <div className="rounded-xl border border-[var(--accent-brass)]/65 bg-[#D4AF6A]/10 px-4 py-2.5 text-xs font-medium text-[var(--text-ivory)]">
               {micError}
             </div>
           )}
@@ -308,7 +291,7 @@ export default function Station5Voice({
 
       {/* Tab 2: Upload Audio */}
       {voiceState.mode === 'upload' && (
-        <div className="space-y-4 rounded-2xl border border-[#2A5458] bg-[#071A1C]/80 p-5">
+        <div className="space-y-4 rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)]/80 p-5">
           <div className="flex flex-wrap items-center gap-3">
             <input
               ref={uploadInputRef}
@@ -326,18 +309,18 @@ export default function Station5Voice({
               <span>Choose wav, mp3, m4a or webm</span>
             </button>
             {voiceState.fileName && voiceState.audioUrl && (
-              <span className="font-mono-label text-xs text-[#9CD3B0] tabular-nums">
+              <span className="font-mono-label text-xs text-[var(--signal-good)] tabular-nums">
                 {voiceState.fileName} ({voiceState.duration.toFixed(1)}s)
               </span>
             )}
           </div>
 
-          <p className="text-xs leading-relaxed text-[#BFD3CF]">
-            Free AI voice: open aistudio.google.com, choose Generate speech, paste the script, download the audio and upload it here.
+          <p className="text-xs leading-relaxed text-[var(--text-soft)]">
+            For synthetic narration, create speech in Google AI Studio, upload the audio here and label it as AI voice. Provider charges may apply.
           </p>
 
           {uploadError && (
-            <div className="rounded-xl border border-[#D4AF6A]/65 bg-[#D4AF6A]/10 px-4 py-2.5 text-xs font-medium text-[#F5EFE3]">
+            <div className="rounded-xl border border-[var(--accent-brass)]/65 bg-[#D4AF6A]/10 px-4 py-2.5 text-xs font-medium text-[var(--text-ivory)]">
               {uploadError}
             </div>
           )}
@@ -352,15 +335,15 @@ export default function Station5Voice({
 
       {/* Tab 3: No Voice */}
       {voiceState.mode === 'none' && (
-        <div className="flex items-center gap-3 rounded-2xl border border-[#2A5458] bg-[#071A1C]/80 p-5 text-sm text-[#BFD3CF]">
-          <VolumeX className="h-5 w-5 shrink-0 text-[#D4AF6A]" />
+        <div className="flex items-center gap-3 rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)]/80 p-5 text-sm text-[var(--text-soft)]">
+          <VolumeX className="h-5 w-5 shrink-0 text-[var(--accent-brass)]" />
           <span>Captions and music only. Your reel will keep the 30 second timing with on screen captions and soft background music.</span>
         </div>
       )}
 
       {/* AI Voice Disclosure Checkbox (hidden for No voice) */}
       {voiceState.mode !== 'none' && (
-        <label className="flex items-start gap-3 rounded-xl border border-[#2A5458] bg-[#071A1C]/60 px-4 py-3 text-sm text-[#F5EFE3] cursor-pointer">
+        <label className="flex items-start gap-3 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)]/60 px-4 py-3 text-sm text-[var(--text-ivory)] cursor-pointer">
           <input
             type="checkbox"
             checked={voiceState.isAiVoice}
@@ -372,15 +355,15 @@ export default function Station5Voice({
           />
           <div>
             <span className="font-medium">This is an AI voice</span>
-            <p className="mt-0.5 text-xs text-[#BFD3CF]">
+            <p className="mt-0.5 text-xs text-[var(--text-soft)]">
               When ticked, every reel page shows a small &quot;Voice created with AI&quot; pill at the top right and the Instagram caption ends with &quot;Voice created with AI.&quot;
             </p>
           </div>
         </label>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#2A5458]/60 pt-4">
-        <p className="text-xs text-[#BFD3CF]">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-teal)]/60 pt-4">
+        <p className="text-xs text-[var(--text-soft)]">
           {voiceState.mode !== 'none' && voiceState.duration > 0
             ? 'Reel page timings and captions are synced to your voice duration.'
             : 'Choose a voice option above or continue with captions and music only.'}

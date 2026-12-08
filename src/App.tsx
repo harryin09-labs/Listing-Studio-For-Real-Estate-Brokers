@@ -1,30 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, Download, Film, House, Image, ListChecks, Mic, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import {
-  ArrowDown,
-  Check,
-  HelpCircle,
-  RotateCcw,
-  Volume2,
-  VolumeX,
-  X,
-} from 'lucide-react';
-import {
-  DEFAULT_FACTS,
-  ExportedReel,
-  HomeFacts,
-  ListingKit,
-  LookTheme,
-  MusicMood,
-  PhotoItem,
-  PriceCardData,
-  PriceCardSettings,
-  ReelPage,
-  STATIONS,
-  VoiceState,
+  DEFAULT_FACTS, ExportedReel, HomeFacts, ListingKit, LookTheme, MusicMood, PhotoItem, PriceCardData,
+  PriceCardSettings, ReelPage, STATIONS, VoiceState,
 } from './types';
 import { applyVoiceTimingToReel, buildTemplateKit } from './utils/templateKit';
 import { playClickTick, playStationChime, setUiSoundMuted } from './utils/sound';
-import HeroFloorplan3D from './components/HeroFloorplan3D';
+import { clearDraft, loadDraft, saveDraft } from './utils/draft';
+import { loadDemoProject } from './utils/demo';
 import Station1Facts from './components/Station1Facts';
 import Station2Photos from './components/Station2Photos';
 import Station3Kit from './components/Station3Kit';
@@ -33,53 +16,42 @@ import Station5Voice from './components/Station5Voice';
 import Station6ReelStudio from './components/Station6ReelStudio';
 import Station7Download from './components/Station7Download';
 
-function HouseLogoMark() {
-  return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D4AF6A]/65 bg-[#133A3D] text-[#D4AF6A] shadow-sm">
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M3 10.5L12 3l9 7.5" />
-        <path d="M5.5 9.5V20h13V9.5" />
-        <path d="M10 20v-5.5h4V20" />
-      </svg>
-    </div>
-  );
+const HeroFloorplan3D = lazy(() => import('./components/HeroFloorplan3D'));
+const stationIcons = [House, Image, ListChecks, Sparkles, Mic, Film, Download];
+const emptyProgress = () => Array<boolean>(STATIONS.length).fill(false);
+const INITIAL_VOICE: VoiceState = {
+  mode: 'record', audioBlob: null, audioUrl: null, audioBuffer: null, duration: 0, fileName: '', isAiVoice: false,
+};
+type Theme = 'dark' | 'light' | 'system';
+function storedTheme(): Theme {
+  try {
+    const value = localStorage.getItem('listing-studio-theme');
+    if (value === 'system' || value === 'light') return value;
+  } catch { /* Browser storage can be disabled. */ }
+  return 'dark';
 }
 
-const INITIAL_VOICE: VoiceState = {
-  mode: 'record',
-  audioBlob: null,
-  audioUrl: null,
-  audioBuffer: null,
-  duration: 0,
-  fileName: '',
-  isAiVoice: false,
-};
-
 export default function App() {
-  const [soundMuted, setSoundMuted] = useState(false);
-  const [howItWorksOpen, setHowItWorksOpen] = useState(false);
+  const [soundMuted, setSoundMuted] = useState(true);
+  const [theme, setTheme] = useState<Theme>(storedTheme);
+  const [active, setActive] = useState(0);
+  const [intro, setIntro] = useState(true);
+  const [showHeroVisual, setShowHeroVisual] = useState(false);
+  const [demo, setDemo] = useState(false);
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-
-  const [completed, setCompleted] = useState<boolean[]>([
-    false,
-    false,
-    false,
-    false,
-    false,
-    false,
-    false,
-  ]);
-
+  const [completed, setCompleted] = useState(emptyProgress);
+  const stationHeading = useRef<HTMLHeadingElement>(null);
+  const helpDialog = useRef<HTMLDialogElement>(null);
+  const focusStation = useRef(false);
+  const projectEpoch = useRef(0);
+  const inputsRevision = useRef(0);
+  const renderRevision = useRef(0);
+  const currentEpoch = projectEpoch.current;
+  const currentInputs = inputsRevision.current;
+  const currentRender = renderRevision.current;
+  const [projectKey, setProjectKey] = useState(0);
   const [facts, setFacts] = useState<HomeFacts>(DEFAULT_FACTS);
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [kit, setKit] = useState<ListingKit | null>(null);
@@ -124,49 +96,181 @@ export default function App() {
   }, [look, photoStrength, priceCardBgPref, priceCardPhotoIdx, reelPhotos.length]);
 
   const doneCount = completed.filter(Boolean).length;
+  const activeStation = STATIONS[active];
 
   useEffect(() => {
-    setUiSoundMuted(soundMuted);
-  }, [soundMuted]);
+    const system = window.matchMedia('(prefers-color-scheme: light)');
+    const apply = () => {
+      const resolved = theme === 'system' ? (system.matches ? 'light' : 'dark') : theme;
+      document.documentElement.dataset.theme = resolved;
+      document.documentElement.style.colorScheme = resolved;
+    };
+    apply();
+    system.addEventListener('change', apply);
+    try { localStorage.setItem('listing-studio-theme', theme); } catch { /* Theme still works in memory. */ }
+    return () => system.removeEventListener('change', apply);
+  }, [theme]);
 
-  const markStationDone = (stationIdx: number) => {
-    setCompleted((prev) => {
-      const next = [...prev];
-      next[stationIdx] = true;
-      return next;
-    });
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 681px) and (prefers-reduced-motion: no-preference)');
+    const update = () => setShowHeroVisual(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => { setUiSoundMuted(soundMuted); }, [soundMuted]);
+  useEffect(() => {
+    if (!focusStation.current) return;
+    focusStation.current = false;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    stationHeading.current?.focus({ preventScroll: true });
+  }, [active, intro, projectKey]);
+
+  const markStationDone = (index: number) => {
+    setCompleted((prev) => prev.map((done, i) => i === index || done));
     playStationChime();
   };
 
-  const scrollToStation = (elementId: string) => {
+  const goTo = (index: number) => {
+    if (!intro && index === active) return;
     playClickTick();
-    const el = document.getElementById(elementId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    focusStation.current = true;
+    setIntro(false);
+    setActive(index);
+  };
+
+  const invalidateExport = () => {
+    renderRevision.current += 1;
+    setExportedReel(null);
+    setCompleted((prev) => prev.map((done, index) => index < 5 && done));
+  };
+
+  const invalidateKit = (station: number) => {
+    inputsRevision.current += 1;
+    invalidateExport();
+    if (kit || exportedReel) setStatus('Project inputs changed. Review the refreshed template and export a new reel.');
+    setKit(null);
+    setVoiceState(INITIAL_VOICE);
+    setCompleted((prev) => prev.map((done, index) => index < 2 && index !== station && done));
+  };
+
+  const updateFacts = (next: HomeFacts) => {
+    invalidateKit(0);
+    setFacts(next);
+  };
+
+  const updatePhotos = (next: PhotoItem[]) => {
+    if (currentEpoch !== projectEpoch.current || currentInputs !== inputsRevision.current) return;
+    const sourceKey = (items: PhotoItem[]) => JSON.stringify(items.filter((p) => p.inReel).map(
+      ({ id, roomName, detail }) => [id, roomName, detail],
+    ));
+    if (sourceKey(photos) !== sourceKey(next)) {
+      invalidateKit(1);
+    } else {
+      invalidateExport();
+    }
+    setPhotos(next);
+  };
+
+  const updateKit = (nextKit: ListingKit, replay = false) => {
+    if (currentEpoch !== projectEpoch.current || currentInputs !== inputsRevision.current) return;
+    invalidateExport();
+    setKit(voiceState.mode !== 'none' && voiceState.duration > 0
+      ? { ...nextKit, reel: applyVoiceTimingToReel(nextKit.reel, voiceState.duration) }
+      : nextKit);
+    setLook(nextKit.style);
+    setMusic(nextKit.music);
+    setCompleted((prev) => prev.map((done, index) => index < 3 && done));
+    if (replay) setReplaySignal((n) => n + 1);
+  };
+
+  useEffect(() => {
+    const url = exportedReel?.url;
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [exportedReel?.url]);
+
+  useEffect(() => {
+    const url = voiceState.audioUrl;
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [voiceState.audioUrl]);
+
+  const replaceProject = (index: number) => {
+    projectEpoch.current += 1;
+    inputsRevision.current += 1;
+    invalidateExport();
+    setProjectKey(projectEpoch.current);
+    focusStation.current = true;
+    setIntro(false);
+    setActive(index);
+  };
+
+  const runProjectAction = async (action: 'save' | 'resume' | 'demo' | 'reset') => {
+    if (busy) return;
+    if ((action === 'resume' || action === 'demo') &&
+      (!intro || photos.length || kit) &&
+      !window.confirm('Replace the open workspace? Save a draft first if you need to keep it.')) return;
+    setBusy(true);
+    setStatus(action === 'save' ? 'Saving draft…' : action === 'reset' ? 'Clearing workspace…' : 'Loading project…');
+    try {
+      if (action === 'save') {
+        await saveDraft({ facts, kit, look, music, bg: priceCardBgPref, photoIndex: priceCardPhotoIdx,
+          strength: photoStrength, completed, active, demo }, photos, voiceState);
+        setStatus('Draft saved on this browser. Exported video can be regenerated.');
+      } else if (action === 'resume') {
+        const draft = await loadDraft();
+        if (!draft) {
+          setStatus('No saved draft in this browser. Use Save draft after making changes.');
+          return;
+        }
+        replaceProject(draft.active);
+        setFacts(draft.facts);
+        setPhotos(draft.photos);
+        setKit(draft.kit);
+        setLook(draft.look);
+        setMusic(draft.music);
+        setPriceCardBgPref(draft.bg);
+        setPriceCardPhotoIdx(draft.photoIndex);
+        setPhotoStrength(draft.strength);
+        setCompleted(draft.completed);
+        setDemo(draft.demo);
+        setVoiceState(draft.voice);
+        setStatus('Draft restored. Generate a fresh reel before downloading the video.');
+      } else {
+        const sample = action === 'demo' ? await loadDemoProject() : null;
+        if (action === 'reset') await clearDraft();
+        replaceProject(sample ? 2 : 0);
+        setFacts(sample?.facts ?? DEFAULT_FACTS);
+        setPhotos(sample?.photos ?? []);
+        setKit(sample?.kit ?? null);
+        setLook('teal');
+        setMusic('calm');
+        setPriceCardBgPref('auto');
+        setPriceCardPhotoIdx(0);
+        setPhotoStrength(25);
+        setVoiceState(INITIAL_VOICE);
+        setCompleted(sample ? [true, true, true, false, false, false, false] : emptyProgress());
+        setDemo(Boolean(sample));
+        setConfirmReset(false);
+        setStatus(sample ? 'Fictional demo loaded. The sample kit uses the local template.' : 'Workspace and saved draft cleared.');
+      }
+    } catch {
+      setStatus(action === 'demo' ? 'Demo photos could not load. Try again.' : 'Draft operation failed. Check browser storage and try again.');
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleKitChange = (nextKit: ListingKit, shouldReplayReel = false) => {
-    // If a voice recording/upload is already loaded, keep proportional page timings
-    const syncedKit =
-      voiceState.mode !== 'none' && voiceState.duration > 0
-        ? { ...nextKit, reel: applyVoiceTimingToReel(nextKit.reel, voiceState.duration) }
-        : nextKit;
-
-    setKit(syncedKit);
-    setLook(syncedKit.style);
-    setMusic(syncedKit.music);
-    if (shouldReplayReel) {
-      setReplaySignal((n) => n + 1);
-    }
-  };
+  const isAiVoiceLabelActive = voiceState.mode !== 'none' && voiceState.isAiVoice;
 
   const handleUpdatePriceCardData = (nextCard: PriceCardData) => {
+    invalidateExport();
     const base = kit ?? buildTemplateKit(facts, reelPhotos);
     setKit({ ...base, price_card: nextCard });
   };
 
   const handleUpdatePriceCardSettings = (nextSettings: PriceCardSettings) => {
+    invalidateExport();
     setLook(nextSettings.look);
     setPriceCardBgPref(nextSettings.bgMode);
     setPriceCardPhotoIdx(nextSettings.selectedPhotoIndex);
@@ -174,11 +278,17 @@ export default function App() {
   };
 
   const handleVoiceScriptChange = (nextScript: string) => {
+    invalidateExport();
     const base = kit ?? buildTemplateKit(facts, reelPhotos);
     setKit({ ...base, voice_script: nextScript });
   };
 
   const handleVoiceStateChange = (nextVoice: VoiceState, newDuration?: number) => {
+    if (currentEpoch !== projectEpoch.current || currentInputs !== inputsRevision.current) {
+      if (nextVoice.audioUrl) URL.revokeObjectURL(nextVoice.audioUrl);
+      return;
+    }
+    invalidateExport();
     setVoiceState(nextVoice);
     if (typeof newDuration === 'number' && newDuration > 0.5) {
       const base = kit ?? buildTemplateKit(facts, reelPhotos);
@@ -190,6 +300,7 @@ export default function App() {
   };
 
   const handleUpdateReelPage = (index: number, nextPage: ReelPage) => {
+    invalidateExport();
     const base = kit ?? buildTemplateKit(facts, reelPhotos);
     const nextReel = base.reel.map((p, i) => (i === index ? nextPage : p));
     const joinedVoice = nextReel
@@ -203,472 +314,211 @@ export default function App() {
     });
   };
 
-  const handleResetEverything = () => {
-    playClickTick();
-    if (voiceState.audioUrl) URL.revokeObjectURL(voiceState.audioUrl);
-    if (exportedReel?.url) URL.revokeObjectURL(exportedReel.url);
-
-    setFacts(DEFAULT_FACTS);
-    setPhotos([]);
-    setKit(null);
-    setLook('teal');
-    setMusic('calm');
-    setPriceCardBgPref('auto');
-    setPriceCardPhotoIdx(0);
-    setPhotoStrength(25);
-    setVoiceState(INITIAL_VOICE);
-    setExportedReel(null);
-    setCompleted([false, false, false, false, false, false, false]);
-    setConfirmReset(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const isAiVoiceLabelActive = voiceState.mode !== 'none' && voiceState.isAiVoice;
-
   return (
-    <div className="min-h-screen bg-[#071A1C] text-[#F5EFE3]">
-      {/* STICKY HEADER */}
-      <header className="sticky top-0 z-40 border-b border-[#2A5458]/80 bg-[#071A1C]/92 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-          {/* Left: House icon + Listing Studio / Built with Google AI Studio */}
-          <button
-            type="button"
-            onClick={() => {
-              playClickTick();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="flex items-center gap-3 text-left shrink-0 cursor-pointer"
-          >
-            <HouseLogoMark />
-            <div>
-              <p className="font-display text-base leading-tight font-bold tracking-tight text-[#F5EFE3]">
-                Listing Studio
-              </p>
-              <p className="font-mono-label text-[11px] leading-tight text-[#BFD3CF]">
-                Built with Google AI Studio
-              </p>
-            </div>
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-ivory)]">
+      <header className="studio-header">
+        <div className="studio-wrap studio-header-row">
+          <button type="button" className="studio-brand" onClick={() => {
+            setIntro(true);
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          }}>
+            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="42" height="42" />
+            <span><strong>Listing Studio</strong><small>Harpreet Singh Lab</small></span>
           </button>
-
-          {/* Centre: Progress pill */}
-          <div className="rounded-full border border-[#2A5458] bg-[#0F2E2E] px-4 py-1.5 text-xs font-medium text-[#F5EFE3] whitespace-nowrap shrink-0">
-            <span className="font-mono-label text-[#D4AF6A] tabular-nums">{doneCount}</span>
-            <span className="text-[#BFD3CF]"> of 7 stations done</span>
+          <div className="studio-tools">
+            <label className="studio-theme">
+              <span className="sr-only">Appearance</span>
+              <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+                <option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option>
+              </select>
+            </label>
+            <button type="button" className="studio-control studio-icon" onClick={() => setSoundMuted(!soundMuted)}
+              aria-label={soundMuted ? 'Unmute interface sounds' : 'Mute interface sounds'}>
+              {soundMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+            </button>
           </div>
-
-          {/* Right: Speaker toggle */}
-          <button
-            type="button"
-            onClick={() => {
-              const nextMuted = !soundMuted;
-              setSoundMuted(nextMuted);
-              setUiSoundMuted(nextMuted);
-              if (!nextMuted) playClickTick();
-            }}
-            aria-label={soundMuted ? 'Unmute UI sounds' : 'Mute UI sounds'}
-            title={soundMuted ? 'Unmute UI sounds' : 'Mute UI sounds'}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#2A5458] bg-[#0F2E2E] text-[#F5EFE3] transition-colors hover:border-[#D4AF6A] hover:text-[#D4AF6A] cursor-pointer"
-          >
-            {soundMuted ? <VolumeX className="h-4 w-4 text-[#BFD3CF]" /> : <Volume2 className="h-4 w-4 text-[#D4AF6A]" />}
-          </button>
         </div>
+        <nav aria-label="Workflow stations" className="studio-wrap studio-nav">
+          {STATIONS.map((station, index) => {
+            const Icon = completed[index] ? Check : stationIcons[index];
+            return <button key={station.number} type="button" aria-current={index === active ? 'step' : undefined}
+              aria-label={`${station.shortTitle}${completed[index] ? ', complete' : ''}`} onClick={() => goTo(index)}>
+              <Icon size={16} aria-hidden="true" /><span>{station.shortTitle}</span>
+            </button>;
+          })}
+        </nav>
       </header>
 
-      {/* HERO SECTION */}
-      <section className="relative overflow-hidden border-b border-[#2A5458]/70">
-        <HeroFloorplan3D completedStations={completed} />
-
-        <div className="relative z-10 mx-auto grid max-w-[1380px] grid-cols-1 items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:py-20">
-          {/* Left Hero Column */}
-          <div className="max-w-2xl space-y-6">
-            <p className="font-mono-label text-xs font-semibold tracking-[0.22em] text-[#D4AF6A]">
-              PROPERTY WALKTHROUGH REEL AND LISTING KIT
-            </p>
-
-            <h1 className="font-display text-4xl leading-[1.06] font-extrabold tracking-tight text-balance sm:text-5xl lg:text-[58px]">
-              <span className="block text-[#F5EFE3]">Your home photos in.</span>
-              <span className="block text-[#D4AF6A]">A 30 second reel and a full listing kit</span>
-              <span className="block text-[#F5EFE3]">out.</span>
-            </h1>
-
-            <p className="max-w-xl text-base leading-relaxed text-[#BFD3CF] sm:text-lg">
-              Seven stations. Google AI Studio reads your facts, writes the copy and directs the reel. Your browser fixes the light, edits and exports the video.
-            </p>
-
-            {/* Three numbered pills */}
-            <div className="flex flex-wrap gap-2.5 pt-1">
-              {[
-                { num: '1', text: 'Light fix only, nothing added' },
-                { num: '2', text: 'Every number from your fact sheet' },
-                { num: '3', text: 'AI voice is always labelled' },
-              ].map((pill) => (
-                <div
-                  key={pill.num}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#2A5458] bg-[#0F2E2E]/90 px-3.5 py-1.5 text-xs font-medium text-[#F5EFE3]"
-                >
-                  <span className="font-mono-label flex h-5 w-5 items-center justify-center rounded-full bg-[#D4AF6A]/18 text-[11px] font-semibold text-[#D4AF6A] tabular-nums">
-                    {pill.num}
-                  </span>
-                  <span>{pill.text}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Hero Buttons */}
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <button
-                type="button"
-                onClick={() => scrollToStation('station-1')}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF6A] px-6 py-3 text-sm font-semibold text-[#071A1C] shadow-lg transition-colors hover:bg-[#E2C17F] whitespace-nowrap cursor-pointer"
-              >
-                <span>Start with your facts</span>
-                <ArrowDown className="h-4 w-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  playClickTick();
-                  setHowItWorksOpen(true);
-                }}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#2A5458] bg-[#0F2E2E]/85 px-5 py-3 text-sm font-semibold text-[#F5EFE3] transition-colors hover:border-[#D4AF6A] whitespace-nowrap cursor-pointer"
-              >
-                <HelpCircle className="h-4 w-4 text-[#D4AF6A]" />
-                <span>How it works</span>
-              </button>
+      {intro && <section className="studio-hero">
+        {showHeroVisual && <Suspense fallback={null}><HeroFloorplan3D completedStations={completed} /></Suspense>}
+        <div className="studio-wrap studio-hero-inner">
+          <div className="studio-hero-copy">
+            <h1>Give every listing <em>a proper launch.</em></h1>
+            <p>Turn property photos and facts into an AI-assisted listing kit, a branded price card and a vertical walkthrough reel.</p>
+            <div className="studio-tools mt-6">
+              <button type="button" className="studio-primary" onClick={() => goTo(0)}>Start listing <ArrowRight size={17} /></button>
+              <button type="button" className="studio-control" disabled={busy} onClick={() => void runProjectAction('demo')}>Load demo</button>
+              <button type="button" className="studio-control" onClick={() => helpDialog.current?.showModal()}>How it works</button>
             </div>
           </div>
-
-          {/* Right Hero Panel: Seven Stations List */}
-          <div className="rounded-[20px] border border-[#2A5458] bg-[#0F2E2E]/92 p-5 shadow-2xl">
-            <div className="mb-3.5 flex items-center justify-between">
-              <p className="font-mono-label text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D4AF6A]">
-                Seven stations
-              </p>
-              <span className="font-mono-label text-xs text-[#BFD3CF] tabular-nums">
-                {doneCount}/7
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              {STATIONS.map((station, idx) => {
-                const isDone = completed[idx];
-                return (
-                  <button
-                    key={station.elementId}
-                    type="button"
-                    onClick={() => scrollToStation(station.elementId)}
-                    className="flex w-full items-center gap-3 rounded-xl border border-[#2A5458]/70 bg-[#133A3D]/80 px-3.5 py-2.5 text-left transition-colors hover:border-[#D4AF6A] cursor-pointer"
-                  >
-                    <span
-                      className={`font-mono-label flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold tabular-nums transition-colors ${
-                        isDone
-                          ? 'bg-[#D4AF6A] text-[#071A1C]'
-                          : 'border border-[#2A5458] bg-[#071A1C] text-[#BFD3CF]'
-                      }`}
-                    >
-                      {station.number}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-[#F5EFE3]">
-                      {station.shortTitle}
-                    </span>
-                    {isDone && <Check className="h-4 w-4 shrink-0 text-[#D4AF6A]" />}
-                  </button>
-                );
-              })}
-            </div>
+          <div className="studio-hero-photo">
+            <img src={`${import.meta.env.BASE_URL}demo/living-room.jpg`} alt="Fictional demo apartment with warm oak and arched windows" width="768" height="512" fetchPriority="high" />
+            <span>Fictional demo property</span>
           </div>
         </div>
-      </section>
+      </section>}
 
-      {/* MAIN WORKSPACE BELOW THE HERO */}
-      <main className="mx-auto max-w-[1380px] px-5 py-10 sm:px-8 lg:py-14">
-        <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_272px]">
-          {/* Seven Station Cards Column */}
-          <div className="min-w-0 space-y-8">
-            {STATIONS.map((station, idx) => {
-              const isDone = completed[idx];
-              return (
-                <section
-                  key={station.elementId}
-                  id={station.elementId}
-                  className={`scroll-mt-24 rounded-[20px] border bg-[#133A3D] p-5 shadow-xl transition-colors sm:p-7 ${
-                    isDone ? 'border-[#D4AF6A]' : 'border-[#2A5458]'
-                  }`}
-                >
-                  {/* Station Card Header */}
-                  <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-[#2A5458]/70 pb-5">
-                    <div className="flex items-start gap-4">
-                      <div
-                        className={`font-mono-label flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold tabular-nums ${
-                          isDone
-                            ? 'bg-[#D4AF6A] text-[#071A1C]'
-                            : 'border border-[#2A5458] bg-[#0F2E2E] text-[#D4AF6A]'
-                        }`}
-                      >
-                        {isDone ? <Check className="h-5 w-5 stroke-[2.8]" /> : station.number}
-                      </div>
-                      <div>
-                        <p className="font-mono-label text-[11px] uppercase tracking-[0.18em] text-[#D4AF6A]">
-                          Station {station.number}
-                        </p>
-                        <h2 className="font-display mt-0.5 text-xl font-bold text-[#F5EFE3] sm:text-2xl">
-                          {station.title}
-                        </h2>
-                        <p className="mt-1 text-sm text-[#BFD3CF]">{station.subtitle}</p>
-                      </div>
-                    </div>
+      <dialog ref={helpDialog} aria-labelledby="studio-guide-title" className="studio-guide">
+        <h2 id="studio-guide-title">From property facts to a listing kit</h2>
+        <ol>
+          {STATIONS.map((station) => <li key={station.number}><strong>{station.shortTitle}</strong> {station.subtitle}</li>)}
+        </ol>
+        <form method="dialog"><button type="submit" className="studio-control">Close guide</button></form>
+      </dialog>
 
-                    {isDone && (
-                      <span className="font-mono-label text-xs font-semibold text-[#D4AF6A]">
-                        Done
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Station Body */}
-                  {station.number === 1 && (
-                    <Station1Facts
-                      facts={facts}
-                      onChange={setFacts}
-                      isDone={completed[0]}
-                      onComplete={() => {
-                        markStationDone(0);
-                        scrollToStation('station-2');
-                      }}
-                    />
-                  )}
-
-                  {station.number === 2 && (
-                    <Station2Photos
-                      photos={photos}
-                      onChangePhotos={setPhotos}
-                      isDone={completed[1]}
-                      onComplete={() => {
-                        markStationDone(1);
-                        scrollToStation('station-3');
-                      }}
-                    />
-                  )}
-
-                  {station.number === 3 && (
-                    <Station3Kit
-                      facts={facts}
-                      reelPhotos={reelPhotos}
-                      kit={kit}
-                      isAiVoiceLabelActive={isAiVoiceLabelActive}
-                      onKitChange={handleKitChange}
-                      onComplete={() => markStationDone(2)}
-                    />
-                  )}
-
-                  {station.number === 4 && (
-                    <Station4PriceCard
-                      data={activeKit.price_card}
-                      settings={priceCardSettings}
-                      reelPhotos={reelPhotos}
-                      isDone={completed[3]}
-                      onChangeData={handleUpdatePriceCardData}
-                      onChangeSettings={handleUpdatePriceCardSettings}
-                      onComplete={() => markStationDone(3)}
-                    />
-                  )}
-
-                  {station.number === 5 && (
-                    <Station5Voice
-                      voiceScript={activeKit.voice_script}
-                      onChangeScript={handleVoiceScriptChange}
-                      voiceState={voiceState}
-                      onChangeVoice={handleVoiceStateChange}
-                      isDone={completed[4]}
-                      onComplete={() => {
-                        markStationDone(4);
-                        scrollToStation('station-6');
-                      }}
-                    />
-                  )}
-
-                  {station.number === 6 && (
-                    <Station6ReelStudio
-                      kit={activeKit}
-                      locality={facts.localityCity}
-                      reelPhotos={reelPhotos}
-                      look={look}
-                      music={music}
-                      priceCardSettings={priceCardSettings}
-                      voiceState={voiceState}
-                      exportedReel={exportedReel}
-                      replaySignal={replaySignal}
-                      onChangeLook={setLook}
-                      onChangeMusic={setMusic}
-                      onUpdatePage={handleUpdateReelPage}
-                      onExportComplete={(exported) => {
-                        setExportedReel(exported);
-                        markStationDone(5);
-                      }}
-                    />
-                  )}
-
-                  {station.number === 7 && (
-                    <Station7Download
-                      facts={facts}
-                      reelPhotos={reelPhotos}
-                      kit={activeKit}
-                      look={look}
-                      priceCardSettings={priceCardSettings}
-                      voiceState={voiceState}
-                      exportedReel={exportedReel}
-                      completedStations={completed}
-                      onComplete={() => markStationDone(6)}
-                    />
-                  )}
-                </section>
-              );
-            })}
+      <main id="workspace" className="studio-wrap studio-main">
+        <div className="studio-workbar">
+          <div className="studio-progress">
+            <span>{demo ? 'Demo project' : 'Listing workspace'}</span>
+            <progress aria-label="Station progress" value={doneCount} max={7} />
+            <span>{doneCount}/7 complete</span>
           </div>
+          <div className="studio-tools">
+            <button type="button" className="studio-control" disabled={busy} onClick={() => void runProjectAction('save')}>Save draft</button>
+            <button type="button" className="studio-control" disabled={busy} onClick={() => void runProjectAction('resume')}>Resume</button>
+            <button type="button" className="studio-control studio-icon" aria-label="Reset workspace" title="Reset workspace"
+              onClick={() => setConfirmReset(!confirmReset)} disabled={busy}><RotateCcw size={16} /></button>
+          </div>
+        </div>
+        {confirmReset && <div className="studio-notice">
+          <p>Clear the open project and the saved draft on this browser?</p>
+          <button type="button" className="studio-control" disabled={busy} onClick={() => void runProjectAction('reset')}>Clear workspace</button>
+          <button type="button" className="studio-control" onClick={() => setConfirmReset(false)}>Cancel</button>
+        </div>}
+        <p role="status" className={status ? 'studio-notice' : 'sr-only'}>{status}</p>
 
-          {/* STICKY RIGHT SIDEBAR ON WIDE SCREENS */}
-          <aside className="sticky top-24 hidden rounded-[20px] border border-[#2A5458] bg-[#0F2E2E] p-5 shadow-xl xl:block">
-            <div className="mb-4 flex items-center justify-between">
-              <p className="font-mono-label text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D4AF6A]">
-                Studio progress
-              </p>
-              <span className="font-mono-label text-xs text-[#BFD3CF] tabular-nums">
-                {doneCount} / 7
-              </span>
-            </div>
-
-            <nav aria-label="Stations" className="space-y-1.5">
-              {STATIONS.map((station, idx) => {
-                const isDone = completed[idx];
-                return (
-                  <button
-                    key={station.elementId}
-                    type="button"
-                    onClick={() => scrollToStation(station.elementId)}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-[#133A3D] cursor-pointer"
-                  >
-                    <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold tabular-nums ${
-                        isDone
-                          ? 'border-[#D4AF6A] bg-[#D4AF6A] text-[#071A1C]'
-                          : 'border-[#2A5458] bg-[#071A1C] text-[#BFD3CF]'
-                      }`}
-                    >
-                      {isDone ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : station.number}
-                    </span>
-                    <span
-                      className={`truncate text-xs font-medium ${
-                        isDone ? 'text-[#F5EFE3]' : 'text-[#BFD3CF]'
-                      }`}
-                    >
-                      {station.shortTitle}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
-
-            <div className="mt-5 border-t border-[#2A5458]/70 pt-4">
-              {!confirmReset ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playClickTick();
-                    setConfirmReset(true);
-                  }}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#2A5458] bg-[#071A1C] px-4 py-2.5 text-xs font-semibold text-[#BFD3CF] transition-colors hover:border-[#D4AF6A] hover:text-[#F5EFE3] cursor-pointer"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Reset everything</span>
-                </button>
-              ) : (
-                <div className="space-y-2 rounded-xl border border-[#D4AF6A]/60 bg-[#071A1C] p-3">
-                  <p className="text-xs text-[#F5EFE3]">Clear all photos, kit, voice and reel?</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={handleResetEverything}
-                      className="rounded-lg bg-[#D4AF6A] py-1.5 text-xs font-semibold text-[#071A1C] hover:bg-[#E2C17F] cursor-pointer"
-                    >
-                      Yes, reset
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmReset(false)}
-                      className="rounded-lg border border-[#2A5458] py-1.5 text-xs font-medium text-[#BFD3CF] hover:text-[#F5EFE3] cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
+        <fieldset key={projectKey} disabled={busy} className="min-w-0">
+          {STATIONS.map((station, idx) => (
+            <section key={station.elementId} id={station.elementId} hidden={idx !== active} className="studio-station"
+              aria-labelledby={`${station.elementId}-title`}>
+              <div className="studio-station-heading">
+                <div>
+                  <p className="studio-kicker">Station {station.number} of {STATIONS.length}</p>
+                  <h2 id={`${station.elementId}-title`} tabIndex={-1} ref={idx === active ? stationHeading : undefined}>{station.title}</h2>
+                  <p>{station.subtitle}</p>
                 </div>
+                {completed[idx] && <span className="studio-complete"><Check size={16} /> Complete</span>}
+              </div>
+              {station.number === 1 && (
+                <Station1Facts
+                  facts={facts}
+                  onChange={updateFacts}
+                  isDone={completed[0]}
+                  onComplete={() => {
+                    markStationDone(0);
+                    goTo(1);
+                  }}
+                />
               )}
-            </div>
-          </aside>
+
+              {station.number === 2 && (
+                <Station2Photos
+                  photos={photos}
+                  onChangePhotos={updatePhotos}
+                  isDone={completed[1]}
+                  onComplete={() => {
+                    markStationDone(1);
+                    goTo(2);
+                  }}
+                />
+              )}
+
+              {station.number === 3 && (
+                <Station3Kit
+                  facts={facts}
+                  reelPhotos={reelPhotos}
+                  kit={kit}
+                  isAiVoiceLabelActive={isAiVoiceLabelActive}
+                  onKitChange={updateKit}
+                  onComplete={() => { if (currentInputs === inputsRevision.current) markStationDone(2); }}
+                />
+              )}
+
+              {station.number === 4 && (
+                <Station4PriceCard
+                  data={activeKit.price_card}
+                  settings={priceCardSettings}
+                  reelPhotos={reelPhotos}
+                  isDone={completed[3]}
+                  onChangeData={handleUpdatePriceCardData}
+                  onChangeSettings={handleUpdatePriceCardSettings}
+                  onComplete={() => markStationDone(3)}
+                />
+              )}
+
+              {station.number === 5 && (
+                <Station5Voice
+                  voiceScript={activeKit.voice_script}
+                  onChangeScript={handleVoiceScriptChange}
+                  voiceState={voiceState}
+                  onChangeVoice={handleVoiceStateChange}
+                  isDone={completed[4]}
+                  onComplete={() => {
+                    markStationDone(4);
+                    goTo(5);
+                  }}
+                />
+              )}
+
+              {station.number === 6 && (
+                <Station6ReelStudio
+                  kit={activeKit}
+                  locality={facts.localityCity}
+                  reelPhotos={reelPhotos}
+                  look={look}
+                  music={music}
+                  priceCardSettings={priceCardSettings}
+                  voiceState={voiceState}
+                  exportedReel={exportedReel}
+                  replaySignal={replaySignal}
+                  active={idx === active}
+                  onChangeLook={(value) => { invalidateExport(); setLook(value); }}
+                  onChangeMusic={(value) => { invalidateExport(); setMusic(value); }}
+                  onUpdatePage={handleUpdateReelPage}
+                  onExportComplete={(exported) => {
+                    if (currentRender !== renderRevision.current) {
+                      URL.revokeObjectURL(exported.url);
+                      return;
+                    }
+                    setExportedReel(exported);
+                    markStationDone(5);
+                  }}
+                />
+              )}
+
+              {station.number === 7 && (
+                <Station7Download
+                  facts={facts}
+                  reelPhotos={reelPhotos}
+                  kit={activeKit}
+                  look={look}
+                  priceCardSettings={priceCardSettings}
+                  voiceState={voiceState}
+                  exportedReel={exportedReel}
+                  completedStations={completed}
+                  onComplete={() => { if (currentRender === renderRevision.current) markStationDone(6); }}
+                />
+              )}
+            </section>
+          ))}
+        </fieldset>
+
+        <div className="studio-pagination">
+          <button type="button" className="studio-control" disabled={active === 0} onClick={() => goTo(active - 1)}><ArrowLeft size={16} /> Previous</button>
+          <span className="hidden sm:inline">{activeStation.shortTitle}</span>
+          <button type="button" className="studio-control" disabled={active === STATIONS.length - 1} onClick={() => goTo(active + 1)}>Next <ArrowRight size={16} /></button>
         </div>
       </main>
-
-      {/* HOW IT WORKS DIALOG */}
-      {howItWorksOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="how-it-works-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#041012]/80 p-4"
-          onClick={() => setHowItWorksOpen(false)}
-        >
-          <div
-            className="w-full max-w-xl rounded-[20px] border border-[#2A5458] bg-[#0F2E2E] p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-4 flex items-center justify-between gap-4">
-              <div>
-                <p className="font-mono-label text-[11px] uppercase tracking-[0.18em] text-[#D4AF6A]">
-                  How it works
-                </p>
-                <h3 id="how-it-works-title" className="font-display text-xl font-bold text-[#F5EFE3]">
-                  Seven stations from photos to listing kit
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setHowItWorksOpen(false)}
-                aria-label="Close dialog"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#2A5458] bg-[#071A1C] text-[#BFD3CF] hover:border-[#D4AF6A] hover:text-[#F5EFE3] cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-sm text-[#BFD3CF]">
-              {STATIONS.map((s) => (
-                <div key={s.number} className="flex items-start gap-3">
-                  <span className="font-mono-label mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#133A3D] text-xs font-semibold text-[#D4AF6A] tabular-nums">
-                    {s.number}
-                  </span>
-                  <div>
-                    <p className="font-semibold text-[#F5EFE3]">{s.shortTitle}</p>
-                    <p className="text-xs text-[#BFD3CF]">{s.subtitle}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-6 flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setHowItWorksOpen(false);
-                  scrollToStation('station-1');
-                }}
-                className="rounded-xl bg-[#D4AF6A] px-5 py-2.5 text-sm font-semibold text-[#071A1C] hover:bg-[#E2C17F] cursor-pointer"
-              >
-                Start at Station 1
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

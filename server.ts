@@ -3,16 +3,17 @@ import express, { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
-import { createServer as createViteServer } from 'vite';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
-const MODEL_NAME = 'gemini-4-hydrogen';
+const HOST = process.env.HOST || '127.0.0.1';
+const MODEL_NAME = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+const production = process.env.NODE_ENV === 'production' || process.argv.includes('--production');
 
 function getAiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new Error('AI service key is not configured on the server.');
   }
@@ -159,6 +160,8 @@ const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 async function startServer() {
   const app = express();
+  if (production) app.set('env', 'production');
+  app.disable('x-powered-by');
   app.use(express.json({ limit: '14mb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -168,7 +171,7 @@ async function startServer() {
   // Station 2: Look at ticked photos (512px JPEGs) and return room names, visible details, flags, and best walk order
   app.post('/api/analyze-photos', async (req: Request, res: Response) => {
     try {
-      const { images } = req.body as {
+      const { images } = (req.body ?? {}) as {
         images?: Array<{ index: number; mimeType: string; data: string }>;
       };
 
@@ -247,19 +250,19 @@ Also return "order": an array containing every index from 0 to ${images.length -
       const parsed = stripEmEnDashes(JSON.parse(raw));
       res.json(parsed);
     } catch (err) {
-      console.error('analyze-photos error:', err);
+      console.error('analyze-photos failed:', err instanceof Error ? err.name : 'UnknownError');
       res.status(500).json({ error: 'Could not inspect photos right now.' });
     }
   });
 
   // Station 3: Generate full listing kit with live streaming + server-side JSON verification + 1 automatic retry
   app.post('/api/generate-kit', async (req: Request, res: Response) => {
-    const { facts, photos } = req.body as {
+    const { facts, photos } = (req.body ?? {}) as {
       facts?: Record<string, unknown>;
       photos?: Array<{ roomName?: string; detail?: string }>;
     };
 
-    if (!facts || typeof facts !== 'object') {
+    if (!facts || typeof facts !== 'object' || Array.isArray(facts)) {
       res.status(400).json({ error: 'Home facts are required.' });
       return;
     }
@@ -326,7 +329,7 @@ Return ONLY the raw JSON object.`;
       sendEvent('done', { kit: cleaned });
       res.end();
     } catch (err) {
-      console.error('generate-kit error:', err);
+      console.error('generate-kit failed:', err instanceof Error ? err.name : 'UnknownError');
       sendEvent('error', {
         error: 'Could not write the kit right now. Your work is safe, please try again or build a template without AI.',
       });
@@ -337,14 +340,14 @@ Return ONLY the raw JSON object.`;
   // Station 3: Ask Google AI Studio to change anything in the kit JSON
   app.post('/api/refine-kit', async (req: Request, res: Response) => {
     try {
-      const { currentKit, facts, photos, requestText } = req.body as {
+      const { currentKit, facts, photos, requestText } = (req.body ?? {}) as {
         currentKit?: Record<string, unknown>;
         facts?: Record<string, unknown>;
         photos?: Array<{ roomName?: string; detail?: string }>;
         requestText?: string;
       };
 
-      if (!currentKit || typeof currentKit !== 'object' || typeof requestText !== 'string' || !requestText.trim()) {
+      if (!currentKit || typeof currentKit !== 'object' || Array.isArray(currentKit) || typeof requestText !== 'string' || !requestText.trim()) {
         res.status(400).json({ error: 'Current kit and change request are required.' });
         return;
       }
@@ -392,7 +395,7 @@ Return the FULL updated kit as ONE valid JSON object and NOTHING else.`;
       const cleaned = stripEmEnDashes(parsed);
       res.json({ kit: cleaned });
     } catch (err) {
-      console.error('refine-kit error:', err);
+      console.error('refine-kit failed:', err instanceof Error ? err.name : 'UnknownError');
       res.status(500).json({
         error: 'Could not apply that change right now. Your current kit is untouched.',
       });
@@ -400,7 +403,10 @@ Return the FULL updated kit as ONE valid JSON object and NOTHING else.`;
   });
 
   // Mount Vite in development or serve built dist in production
-  if (process.env.NODE_ENV !== 'production') {
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found.' }));
+
+  if (!production) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -414,7 +420,7 @@ Return the FULL updated kit as ONE valid JSON object and NOTHING else.`;
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  app.listen(PORT, HOST, () => {
     console.log(`Listing Studio running on http://localhost:${PORT}`);
   });
 }

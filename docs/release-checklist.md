@@ -1,13 +1,61 @@
-# v1.0.0 release gates
+# Listing Studio v1.0.0 release evidence
 
-- [ ] Frozen dependency installation, TypeScript check and production build pass.
-- [ ] Local server starts and serves the built application and API correctly.
-- [ ] Verify all seven stations using synthetic property data.
-- [ ] Validate missing credentials, API errors, invalid inputs and retry behavior.
-- [ ] Verify mobile (390px), tablet (768px), desktop (1440px), keyboard navigation and reduced motion.
-- [ ] Verify browser video/audio support, reel playback, exports and ZIP contents.
-- [ ] Check draft recovery and stale output invalidation.
-- [ ] Capture genuine screenshots and a sample reel using authorized or synthetic assets.
-- [ ] Review API-key handling and deployment access controls; avoid paid API calls without approval.
-- [ ] Confirm license and dependency obligations.
-- [ ] Verify release commit and CI; publish v1.0.0 only after all blocking checks pass.
+**Verdict: PASS WITH FINDINGS.** The local workflow is suitable for review. A provider-backed Gemini run, repository social-preview activation, licensing decision and owner approval remain open.
+
+## Before and after
+
+| Verified upgrade baseline | v1.0.0 candidate |
+| --- | --- |
+| [Desktop, original workspace](assets/studio-before.webp) | [Desktop, new workspace](assets/studio-after.webp) |
+| Seven cards on one long page and a wide-screen navigation sidebar. | One active station with persistent navigation on desktop, tablet and mobile. |
+| One appearance and an in-memory project. | Dark, light or system appearance, a fictional demo and explicit browser-local drafts. |
+| One initial JavaScript bundle, 992.76 kB minified and 268.69 kB gzip. | Initial JavaScript around 444 kB minified and 133 kB gzip. Three.js is loaded separately on larger screens when motion is enabled. |
+
+Both captures are from running production builds at 1440 px. The baseline source was commit [768b307](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/commit/768b307f24cfdfd9cbd6f5995d0771038c7aa251). The baseline frozen install, TypeScript, build and app/health boot passed.
+
+## Technical and visual checks
+
+| Check | Evidence |
+| --- | --- |
+| Dependencies and production runtime | Bun 1.4.5 frozen install, Node.js 24 TypeScript/build and six regression tests. Build emits a size warning for the optional Three.js chunk. |
+| Protected configuration | API key read server-side, `.env` ignored, no Gemini key from Vite config, no matching Gemini/GitHub tokens or private-key headers found in the checked Git history. |
+| Dependency security | Bun production audit reported zero known vulnerabilities in the graph it checked. |
+| No-key and invalid-input paths | Production route tests cover health, demo assets, invalid payloads and missing-key errors for generate, analyze and refine. Chromium also exercised the generation error and template recovery. |
+| End-to-end workflow | Chromium exercised all seven stations, including synthetic inputs, invalid image handling, photo comparison, copy template, PNG, imported narration and a synthetic-microphone recording, timeline scrubbing, playback, video export, ZIP and draft recovery. |
+| Export inspection | Chromium generated a 1080 × 1920 H.264/AAC MP4 and a ZIP containing the reel, PNG, copy/script, WAV and four adjusted JPEGs. Narration was generated locally for the fictional example and marked in the reel. |
+| Other browser coverage | Firefox verified demo, reel preview, PNG and ZIP. Safari/WebKit remains outside this verification run. |
+| Responsive and accessibility checks | Chromium at 1440, 768 and 390 px. Verified no page-level horizontal overflow in tested views, focus transfer after navigation, native guide dismissal with Escape, visible keyboard focus, timeline keyboard control, system appearance persistence and reduced-motion mode. |
+| Repository presentation | About description and ten topics updated. The [1280 × 640 social artwork](assets/social-preview.png) is prepared. GitHub activation requires an authenticated Settings browser session. |
+| Provider verification | Successful live Gemini generation, photo analysis, refinements and provider-side retries remain unverified. Tests use a local template or missing credentials and made no billable requests. |
+| Release and licensing | MIT is a proposed license, pending confirmation of the rights holder and authorization. Dependency licenses and notices still apply. The official tag, release asset downloads and post-merge CI follow approval and merge. |
+
+[Screenshots and demos](../README.md#demo-and-samples) · [Sample export ZIP](samples/example-listing-kit.zip) · [CI](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/actions/workflows/ci.yml) · [Pull request](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/pull/1)
+
+## Scorecard
+
+The supplied **61/100** baseline is a reference score. The **90/100** candidate score below is an assessment informed by the recorded checks. The presentation and usability ratings include design judgment.
+
+| Area | Score | Deduction |
+| --- | ---: | --- |
+| First impression | 9/10 | No unprompted reader test for the ten-second goal. |
+| README presentation | 9/10 | Tables are dense on narrow GitHub screens. |
+| Premium branding | 9/10 | Custom GitHub social card still needs activation. |
+| Application visual design | 9/10 | The seven stations still use some older component styling. |
+| Navigation and user experience | 9/10 | Resuming requires an explicit save, and video is regenerated after reload. |
+| Mobile responsiveness and accessibility | 8/10 | Tested representative Chromium viewports and keyboard paths, with no Safari or full screen-reader assessment. |
+| Documentation and onboarding | 9/10 | Demo uses local setup and requires no hosted account. A hosted demo is unavailable. |
+| Demo, screenshots and samples | 10/10 | Genuine captures at all three widths, a workflow GIF and app-exported sample assets. |
+| Repository organization and technical credibility | 9/10 | Live Gemini success and MIT authorization are still open. |
+| Product storytelling, measurable value and discoverability | 9/10 | Time and cost remain illustrative and unbenchmarked. |
+| **Total** | **90/100** | **29 points above the supplied baseline.** |
+
+## ROI assumptions
+
+At 90 manual minutes versus 20 minutes in Listing Studio, five listings represent 350 potentially saved minutes per week. That is 70 minutes per listing or per working day at one listing each day, a 77.8% reduction in modeled production time and a theoretical 4.5× output rate for a fixed number of production hours. Six production jobs move into one workspace. The labor value is approximately 1.17 times the hourly rate per listing, before provider or hosting charges. This is an illustration with equal deliverables and prepared inputs, with no measured broker timing or monetary savings.
+
+## Launch gates
+
+- [ ] Confirm the license decision and rights-holder name.
+- [ ] Run provider-backed acceptance checks using an approved Gemini configuration.
+- [ ] Activate and verify the repository social preview.
+- [ ] Obtain owner approval, merge, tag, publish, verify asset downloads and confirm post-merge CI.

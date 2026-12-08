@@ -1,83 +1,161 @@
 <div align="center">
-
-<img src="docs/assets/banner.svg" alt="Listing Studio — AI real estate marketing workspace" width="100%" />
+  <img src="docs/assets/banner.svg" alt="Listing Studio by Harpreet Singh Lab" width="100%">
 
 # Listing Studio
 
-**From property photos to market-ready listing reels.**
+**Turn property photos and verified facts into walkthrough reels, branded price cards and a downloadable listing kit.**
 
-[![React](https://img.shields.io/badge/React-19-133A3D?logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-133A3D?logo=typescript)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-133A3D?logo=vite)](https://vite.dev/)
-[![HSL](https://img.shields.io/badge/Harpreet_Singh_Lab-D4AF6A)](https://github.com/harryin09-labs)
+[![CI](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/actions/workflows/ci.yml/badge.svg)](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/actions/workflows/ci.yml)
+[![React](https://img.shields.io/badge/React-19-133A3D?logo=react&logoColor=F5EFE3)](#technology)
+[![Gemini](https://img.shields.io/badge/Gemini-AI%20assisted-133A3D?logo=googlegemini&logoColor=F5EFE3)](#technology)
 
-[Workflow](#workflow) · [Quick start](#quick-start) · [Architecture](#architecture) · [Release readiness](docs/release-checklist.md)
+[Demo & samples](#demo-and-samples) · [Quick start](#quick-start) · [Workflow](#workflow) · [Release evidence](docs/release-checklist.md)
 
+<img src="docs/assets/studio-desktop.webp" alt="Listing Studio desktop reel editor with a vertical property preview, scene timeline and export controls" width="100%">
 </div>
 
-## Overview
+## One workspace for the listing
 
-Listing Studio is a real-estate marketing workspace designed for Indian brokers. It combines property facts, photo preparation, AI-assisted listing copy, branded graphics, voiceover and browser-based reel editing in a guided workflow.
+| | |
+| --- | --- |
+| **Who it helps** | Real estate brokers, agents and marketing teams preparing residential listings, with defaults tailored to Indian property marketing. |
+| **The problem** | Creating a property reel, writing the listing and preparing graphics pulls brokers away from buyer conversations. |
+| **Why it happens** | Photos, copy, graphics, narration and video often live in separate editing and production tools. |
+| **How Listing Studio helps** | Seven stations bring those jobs into one browser workspace with reusable facts, optional Gemini assistance and local media editing. |
+| **Practical benefit** | Prepare consistent assets for multiple channels and hand off a single package for review or publishing. |
+
+## Potential value
+
+**Illustrative estimate. This could save 70 minutes per listing and approximately 5 hours 50 minutes per week at five listings.**
+
+| Metric | Example scenario |
+| --- | ---: |
+| Manual preparation vs. Listing Studio | 90 min vs. 20 min per listing |
+| Time saved per working day | 70 min at one listing per day |
+| Time saved per week | 5 hr 50 min at five listings |
+| Production time reduction | 77.8% |
+| Potential throughput | 4.5× per production hour, assuming the same effort per listing |
+| Manual steps consolidated | 5 of 6 assumed tool transfers avoided if the six production jobs used six separate tools |
+| Potential labor value | 1.17 × hourly labor cost per listing, before any provider or hosting costs |
+
+This scenario assumes verified facts and photos are ready, one approval pass, and comparable finished copy, graphics and reel. It excludes photography, revisions and publishing. The six jobs are photo prep, copywriting, graphics, narration, video and packaging. The transfer estimate models tool handoffs and does not count individual clicks. No customer time or cost benchmark has been collected.
+
+## Use cases
+
+| Use case | Benefit |
+| --- | --- |
+| Residential listings | Turn a home’s photo set and fact sheet into a consistent set of listing assets. |
+| Luxury promotion | Give high-end homes a coordinated visual treatment with editable colors, photo layouts and a matching end card. |
+| Social walkthrough reels | Arrange room photos into a vertical walkthrough with editable scene timing, captions and movement. |
+| Instagram marketing | Pair a vertical reel with a draft caption and hashtags for manual posting. |
+| WhatsApp promotion | Share the photo, price card or reel alongside concise property copy and an approved contact number. |
+| Property portals | Start a portal description from the same fact sheet used for graphics and video. |
+| Branded price cards | Build a shareable 1080 × 1920 pricing graphic with editable highlights, a call to action and photo backgrounds. |
+| AI-assisted narration | Start with a Gemini-assisted script and record it or import an externally generated voice track. |
+| Agency workflows | Give a reviewer the copy, graphics and available media in one handoff package. |
+| Downloadable marketing kits | Bundle the price card, copy and any exported reel or narration into a ZIP. |
+
+## Before and after
+
+| Traditional workflow | With Listing Studio |
+| --- | --- |
+| Switch between production tools | Follow seven stations in one workspace |
+| Rewrite property details by channel | Draft portal, Instagram and WhatsApp copy from shared inputs |
+| Prepare photos in a separate editor | Compare originals with locally adjusted photos |
+| Build pricing graphics from scratch | Customize a reusable vertical price card |
+| Assemble video in a separate editor | Edit scenes and export from the browser |
+| Collect files by hand | Download an organized ZIP and optional reel-photo bundle |
 
 ## Workflow
 
-| Station | Purpose |
-| --- | --- |
-| 01 — Facts | Enter property details |
-| 02 — Photos | Prepare property images and adjust lighting |
-| 03 — Listing kit | Generate and review marketing copy |
-| 04 — Price card | Customize branded pricing graphics |
-| 05 — Voice | Prepare narration |
-| 06 — Reel studio | Preview, edit and export the reel |
-| 07 — Download | Package marketing assets and review the pre-post checklist |
+1. **Enter verified facts and upload photos.** Select up to eight photos for the walkthrough.
+2. **Prepare assets in React.** Adjust exposure in the browser and optionally send selected photo thumbnails and listing details through Express to Gemini.
+3. **Review and edit.** Use AI-assisted drafts or a local template. Customize copy, price card, narration and scenes.
+4. **Export the listing kit.** Download text and PNG, plus available video and narration. The app also exports selected photos separately.
 
-The source includes portal copy, Instagram and WhatsApp copy, FAQs, fact-check information, price-card rendering and ZIP export. Output availability depends on the project inputs and browser capabilities.
+| Station | What you can do |
+| --- | --- |
+| Home facts | Record price, location, property details and the approved contact number. |
+| Photos | Arrange the walkthrough and compare original and adjusted lighting. |
+| Listing kit | Draft copy, FAQ and a reel script with Gemini or the local template. |
+| Price card | Customize the vertical graphic and download it as PNG. |
+| Voice | Record, upload or use captions only. Label synthetic audio when used. |
+| Reel studio | Scrub scenes, edit motion and timing, and export MP4 or WebM where supported. |
+| Download | Export a ZIP, individual assets or selected photos and review the pre-post checklist. |
+
+## Demo and samples
+
+Run the app and select **Load demo** to try a fictional apartment without a Gemini key. The sample kit uses the local template. The property images are synthetic and every screenshot below comes from the running application.
+
+<p align="center">
+  <img src="docs/assets/studio-tablet.webp" alt="Listing Studio photos workspace on a tablet with lighting comparison open" width="58%">
+  <img src="docs/assets/studio-mobile.webp" alt="Listing Studio price card workspace on a mobile screen" width="31%">
+</p>
+
+[Short walkthrough demo](docs/assets/studio-demo.gif) · [Sample price card](docs/samples/price-card.png) · [Sample copy and script](docs/samples/listing-kit-copy-and-script.txt) · [Example kit ZIP](docs/samples/example-listing-kit.zip)
+
+## Technology
+
+<details>
+<summary>Stack and technical roles</summary>
+
+| Tool | Role |
+| --- | --- |
+| React | Renders the seven-station workspace and keeps the current listing in sync. |
+| TypeScript | Defines contracts for property inputs, media, kits and exports. |
+| Vite | Serves the frontend in development and builds the production bundle. |
+| Google Gemini AI | Drafts or refines kit copy and analyzes selected photo thumbnails through the server. |
+| Google AI Studio | Provides Gemini key setup and an optional external workflow for generating speech to import. |
+| Express.js | Serves the application and handles the AI endpoints. |
+| Node.js | Runs the Express server and the automated regression tests. |
+| Tailwind CSS | Styles the interface and its responsive layouts. |
+| Three.js | Renders the optional desktop floor-plan hero. |
+| HTML Canvas | Applies photo adjustments and draws price cards and reel frames. |
+| Web Audio API | Decodes narration and mixes reel audio locally. |
+| JSZip | Packages available media, text and graphics for download. |
+| Lucide React | Supplies the workflow and control icons. |
+| Motion | Animates interface elements with the existing component library. |
+| Bun | Installs the locked dependency graph and runs project scripts. |
+| GitHub Actions | Checks frozen install, TypeScript, production build and regression tests. |
+
+</details>
+
+```text
+React workspace → Canvas / Web Audio / MediaRecorder / JSZip → local downloads
+                → Express /api → Gemini (optional)
+                → IndexedDB → draft on this browser
+```
 
 ## Quick start
 
-Prerequisites: a Node.js version compatible with the pinned Vite dependency, Bun, and a Gemini API key for AI requests.
+Install Node.js 24 LTS and Bun 1.4.5, then run:
 
 ```sh
+git clone https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers.git
+cd Listing-Studio-For-Real-Estate-Brokers
 bun install --frozen-lockfile
-```
-
-Copy `.env.example` to `.env`, configure your own `GEMINI_API_KEY` and review `APP_URL`. Never commit credentials.
-
-```sh
 bun run dev
 ```
 
-Open the local URL printed by the server (default port 3000).
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Select **Load demo** to start with sample data. For AI features, copy [`.env.example`](.env.example) to `.env`, set your server-side `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey), and restart. See [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) for provider costs.
 
-| Command | Purpose |
-| --- | --- |
-| `bun run dev` | Start development server |
-| `bun run lint` | TypeScript checks |
-| `bun run build` | Build frontend |
-| `bun run preview` | Preview frontend build; not the full API server |
-
-## Architecture
-
-```text
-Browser (React + TypeScript)
-  ├─ Seven workflow stations
-  ├─ Canvas / Web Audio / Three.js
-  └─ ZIP downloads
-          │
-          ▼
-Express server → Gemini API
+```sh
+bun run lint
+bun run build
+bun run test
+bun run start
 ```
 
-- `src/components/` — guided workflow and 3D hero
-- `src/utils/` — photo, price-card, audio and reel rendering
-- `server.ts` — API and application serving
+The production server serves the built frontend and API on loopback by default. Set `HOST` and `PORT` for a reverse proxy or container. For shared deployments, restrict access and control request volume before connecting a billable key. Use HTTPS for microphone access outside localhost.
 
-## Responsible use
+## Privacy and responsible AI
 
-Use authorized property photos and verified facts. Review generated copy and pricing before publication; disclose AI narration where used. Do not submit sensitive data to external AI services without appropriate permission. Gemini usage may incur provider charges.
+- **Local** — Photo lighting, audio processing, rendering, downloads and explicitly saved drafts stay in the browser. Drafts contain property details and media. Use Reset workspace to clear them from a shared device.
+- **Optional AI requests** — Photo analysis shares selected thumbnails. Kit generation and refinement share property facts, room notes and related kit context with Gemini. Property contact details can be included. Submit only data you have permission to share.
+- **Before publishing** — Check generated claims against the original facts, confirm pricing, and label synthetic narration. Export format and audio behavior depend on the browser.
 
-## Project status
+## Project status and contributions
 
-Development project. Live deployment, browser compatibility and end-to-end exports must be verified before claiming a stable release. See the [release checklist](docs/release-checklist.md).
+The v1.0.0 release candidate focuses on the local broker workflow. Hosted access controls and broader browser verification are follow-up work. See the [release evidence](docs/release-checklist.md) and [draft release notes](docs/releases/v1.0.0.md). The repository currently has no published software license.
 
-Built by [Harpreet Singh Lab](https://github.com/harryin09-labs).
+Built by [Harpreet Singh Lab](https://github.com/harryin09-labs). If you try the demo, [open an issue](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/issues/new) with the browser and station you tested, star the repository, or share the walkthrough with a broker. [Launch kit](docs/marketing/launch-kit.md)
