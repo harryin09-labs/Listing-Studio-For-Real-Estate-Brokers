@@ -1,6 +1,6 @@
 # Listing Studio v1.0.0 release evidence
 
-**Verdict: PASS WITH FINDINGS.** The local workflow is suitable for review. A provider-backed Gemini generation run and final release verification remain open. MIT licensing and conditional launch authorization were approved by the owner on 8 December 2026.
+**Verdict: BLOCKED.** Gemini returned HTTP 503 on the live photo and listing-kit requests. Successful provider acceptance remains a release gate. MIT licensing and conditional launch authorization were approved by the owner on 8 December 2026.
 
 ## Before and after
 
@@ -26,10 +26,29 @@ Both captures are from running production builds at 1440 px. The baseline source
 | Other browser coverage | Firefox 148 verified the demo, reel preview, PNG, ZIP and 1080 × 1920 VP8/Opus WebM export. The WebM lacks a container duration field. Its encoded timestamps confirmed approximately 16.6 seconds of video. Safari/WebKit remains outside this verification run. |
 | Responsive and accessibility checks | Chromium at 1440, 768 and 390 px. Verified no page-level horizontal overflow in tested views, focus transfer after navigation, native guide dismissal with Escape, visible keyboard focus, timeline keyboard control, system appearance persistence and reduced-motion mode. |
 | Repository presentation | About description and ten topics updated. The custom GitHub social preview is active. The image served by GitHub matches the [1280 × 640 repository artwork](assets/social-preview.png) byte for byte. |
-| Provider verification | Live model lookup and token counting passed for Gemini 3.8 Flash. Live generation, photo analysis, refinements and provider-side retries still need an approved inference run. The checks made no billable requests. [Gemini billing](https://ai.google.dev/gemini-api/docs/billing#faq) |
+| Provider verification | Live lookup and token counting passed. The browser’s photo and generation operations reached Gemini 3.8 Flash, which returned HTTP 503. See [live acceptance](#live-gemini-acceptance). |
 | Release and licensing | MIT licensing was authorized by the owner on 8 December 2026; copyright (c) 2026 Harpreet Singh Lab (HSL). The dependency review identified separate license and notice obligations for any redistributed dependencies. JSZip offers an MIT licensing option. The source release excludes installed dependencies and built bundles. The official tag, published asset verification and post-merge CI follow approval and merge. |
 
 [Screenshots and demos](../README.md#demo-and-samples) · [Sample export ZIP](samples/example-listing-kit.zip) · [CI](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/actions/workflows/ci.yml) · [Pull request](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/pull/1)
+
+## Live Gemini acceptance
+
+On 8 December 2026, the owner confirmed the existing Tier 1 Prepay configuration. The production app ran on loopback with its existing `GEMINI_API_KEY` and default `gemini-3.8-flash` model. Every accepted provider request used that credential and Google's HTTPS endpoint. The API key authenticated model access and token counting. The Cloud project ID could not be independently inspected without Google Cloud IAM access.
+
+| Browser operation | Inference attempts | Provider result | Input tokens from unbilled preflight |
+| --- | ---: | --- | ---: |
+| Photo analysis with four fictional demonstration photos | 2 | HTTP 503 both times. The app returned its recoverable error. | 9,292 |
+| Listing kit from the fictional property's facts | 2 | HTTP 503 capacity response both times. The app emitted its error event. | 2,186 |
+| Refine generated kit | 0 | Requires a successfully generated kit. | 0 |
+| **Total** | **4** | **0 successful outputs** | **11,478** |
+
+Four token-count requests succeeded. Gemini returned no generation usage metadata or generated content, so output structure and claim accuracy remain unverified. The estimated billable cost is **USD 0.00** under Google's treatment of HTTP 5xx responses. Token-count preflights and output caps limited the cumulative worst-case reservation to **USD 0.07005** before the attempts, below the USD 0.10 cap. This is an API estimate. [Gemini billing](https://ai.google.dev/gemini-api/docs/billing#faq) · [Model pricing](https://ai.google.dev/gemini-api/docs/pricing)
+
+## Future improvements
+
+- Run the supported export workflow in Safari/WebKit.
+- Extend keyboard and screen-reader coverage into a comprehensive accessibility audit.
+- Time a representative broker workflow with and without Listing Studio to replace the illustrative ROI figures.
 
 ## Scorecard
 
@@ -56,7 +75,7 @@ At 90 manual minutes versus 20 minutes in Listing Studio, five listings represen
 ## Launch gates
 
 - [x] Confirm the license decision and rights-holder name; add the MIT license.
-- [ ] Run provider-backed acceptance checks using an approved Gemini configuration.
+- [ ] Obtain successful live Gemini generation and validate the returned facts and structure. The approved acceptance run was blocked by HTTP 503.
 - [x] Verify the active repository social preview against the original artwork.
 - [x] Obtain conditional owner approval (8 December 2026).
 - [ ] After remaining blocking gates pass, merge, tag, publish, verify asset downloads and confirm post-merge CI.
