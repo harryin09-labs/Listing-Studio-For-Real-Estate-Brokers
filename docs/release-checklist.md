@@ -1,6 +1,6 @@
 # Listing Studio v1.0.0 release evidence
 
-**Verdict: PASS WITH FINDINGS.** The local workflow is suitable for review. A provider-backed Gemini run, repository social-preview activation, licensing decision and owner approval remain open.
+**Verdict: PASS WITH FINDINGS.** The local workflow is suitable for review. A provider-backed Gemini run, repository social-preview activation and final release verification remain open. MIT licensing and conditional launch authorization were approved by the owner on 8 December 2026.
 
 ## Before and after
 
@@ -27,7 +27,7 @@ Both captures are from running production builds at 1440 px. The baseline source
 | Responsive and accessibility checks | Chromium at 1440, 768 and 390 px. Verified no page-level horizontal overflow in tested views, focus transfer after navigation, native guide dismissal with Escape, visible keyboard focus, timeline keyboard control, system appearance persistence and reduced-motion mode. |
 | Repository presentation | About description and ten topics updated. The [1280 × 640 social artwork](assets/social-preview.png) is prepared. GitHub activation requires an authenticated Settings browser session. |
 | Provider verification | Live model lookup and token counting passed for Gemini 3.8 Flash. Live generation, photo analysis, refinements and provider-side retries still need an approved inference run. The checks made no billable requests. [Gemini billing](https://ai.google.dev/gemini-api/docs/billing#faq) |
-| Release and licensing | MIT is a proposed license, pending confirmation of the rights holder and authorization. Dependency licenses and notices still apply. The official tag, release asset downloads and post-merge CI follow approval and merge. |
+| Release and licensing | MIT licensing was authorized by the owner on 8 December 2026; copyright (c) 2026 Harpreet Singh Lab (HSL). Dependency licenses and notices still apply. The official tag, release asset downloads and post-merge CI follow approval and merge. |
 
 [Screenshots and demos](../README.md#demo-and-samples) · [Sample export ZIP](samples/example-listing-kit.zip) · [CI](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/actions/workflows/ci.yml) · [Pull request](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/pull/1)
 
@@ -45,7 +45,7 @@ The supplied **61/100** baseline is a reference score. The **90/100** candidate 
 | Mobile responsiveness and accessibility | 8/10 | Tested representative Chromium viewports and keyboard paths, with no Safari or full screen-reader assessment. |
 | Documentation and onboarding | 9/10 | Demo uses local setup and requires no hosted account. A hosted demo is unavailable. |
 | Demo, screenshots and samples | 10/10 | Genuine captures at all three widths, a workflow GIF and app-exported sample assets. |
-| Repository organization and technical credibility | 9/10 | Live Gemini success and MIT authorization are still open. |
+| Repository organization and technical credibility | 9/10 | Live Gemini generation remains unverified; MIT authorization has since been received. The original candidate score is retained pending reassessment. |
 | Product storytelling, measurable value and discoverability | 9/10 | Time and cost remain illustrative and unbenchmarked. |
 | **Total** | **90/100** | **29 points above the supplied baseline.** |
 
@@ -55,7 +55,8 @@ At 90 manual minutes versus 20 minutes in Listing Studio, five listings represen
 
 ## Launch gates
 
-- [ ] Confirm the license decision and rights-holder name.
+- [x] Confirm the license decision and rights-holder name; add the MIT license.
 - [ ] Run provider-backed acceptance checks using an approved Gemini configuration.
 - [ ] Activate and verify the repository social preview.
-- [ ] Obtain owner approval, merge, tag, publish, verify asset downloads and confirm post-merge CI.
+- [x] Obtain conditional owner approval (8 December 2026).
+- [ ] After remaining blocking gates pass, merge, tag, publish, verify asset downloads and confirm post-merge CI.

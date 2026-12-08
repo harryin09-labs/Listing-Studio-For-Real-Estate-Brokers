@@ -159,6 +159,6 @@ The production server serves the built frontend and API on loopback by default. 
 
 ## Project status and contributions
 
-The v1.0.0 release candidate focuses on the local broker workflow. Hosted access controls and broader browser verification are follow-up work. See the [release evidence](docs/release-checklist.md) and [draft release notes](docs/releases/v1.0.0.md). The repository currently has no published software license.
+The v1.0.0 release candidate focuses on the local broker workflow. Hosted access controls and broader browser verification are follow-up work. See the [release evidence](docs/release-checklist.md) and [draft release notes](docs/releases/v1.0.0.md). The project is licensed under the [MIT License](LICENSE), with copyright held by Harpreet Singh Lab (HSL). Third-party dependencies retain their own licenses.
 
 Built by [Harpreet Singh Lab](https://github.com/harryin09-labs). If you try the demo, [open an issue](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/issues/new) with the browser and station you tested, star the repository, or share the walkthrough with a broker. [Launch kit](docs/marketing/launch-kit.md)
