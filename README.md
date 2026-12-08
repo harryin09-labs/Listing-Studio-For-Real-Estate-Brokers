@@ -1,37 +1,83 @@
 <div align="center">
 
-# Listing Studio for Real Estate Brokers
+<img src="docs/assets/banner.svg" alt="Listing Studio — AI real estate marketing workspace" width="100%" />
 
-**Business applications · AI-assisted development**
+# Listing Studio
 
-[![Harpreet Singh Lab](https://img.shields.io/badge/Harpreet%20Singh%20Lab-0D1117?style=flat-square&logo=github)](https://github.com/harryin09-labs)
+**From property photos to market-ready listing reels.**
+
+[![React](https://img.shields.io/badge/React-19-133A3D?logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-133A3D?logo=typescript)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-133A3D?logo=vite)](https://vite.dev/)
+[![HSL](https://img.shields.io/badge/Harpreet_Singh_Lab-D4AF6A)](https://github.com/harryin09-labs)
+
+[Workflow](#workflow) · [Quick start](#quick-start) · [Architecture](#architecture) · [Release readiness](docs/release-checklist.md)
 
 </div>
 
 ## Overview
 
-A real-estate listing studio project for brokers, built using React, TypeScript and Vite with an Express server. The repository declares Google Gen AI, Three.js and Tailwind-related dependencies.
+Listing Studio is a real-estate marketing workspace designed for Indian brokers. It combines property facts, photo preparation, AI-assisted listing copy, branded graphics, voiceover and browser-based reel editing in a guided workflow.
 
-## Development
+## Workflow
 
-Use a Node.js version compatible with the project's Vite dependency. Review the server configuration and environment requirements before running.
+| Station | Purpose |
+| --- | --- |
+| 01 — Facts | Enter property details |
+| 02 — Photos | Prepare property images and adjust lighting |
+| 03 — Listing kit | Generate and review marketing copy |
+| 04 — Price card | Customize branded pricing graphics |
+| 05 — Voice | Prepare narration |
+| 06 — Reel studio | Preview, edit and export the reel |
+| 07 — Download | Package marketing assets and review the pre-post checklist |
+
+The source includes portal copy, Instagram and WhatsApp copy, FAQs, fact-check information, price-card rendering and ZIP export. Output availability depends on the project inputs and browser capabilities.
+
+## Quick start
+
+Prerequisites: a Node.js version compatible with the pinned Vite dependency, Bun, and a Gemini API key for AI requests.
 
 ```sh
-npm install
-npm run dev
+bun install --frozen-lockfile
 ```
 
-## Available commands
+Copy `.env.example` to `.env`, configure your own `GEMINI_API_KEY` and review `APP_URL`. Never commit credentials.
+
+```sh
+bun run dev
+```
+
+Open the local URL printed by the server (default port 3000).
 
 | Command | Purpose |
 | --- | --- |
-| npm run dev | Development server |
-| npm run lint | TypeScript checks |
-| npm run build | Vite build |
-| npm run preview | Preview the frontend build |
+| `bun run dev` | Start development server |
+| `bun run lint` | TypeScript checks |
+| `bun run build` | Build frontend |
+| `bun run preview` | Preview frontend build; not the full API server |
 
-## Security and status
+## Architecture
 
-Keep API keys and environment files out of Git. Review the application and verify its features locally before production deployment. This overview is based on repository metadata and package scripts, not a runtime test.
+```text
+Browser (React + TypeScript)
+  ├─ Seven workflow stations
+  ├─ Canvas / Web Audio / Three.js
+  └─ ZIP downloads
+          │
+          ▼
+Express server → Gemini API
+```
 
-[Explore the engineering lab](https://github.com/harryin09-labs)
+- `src/components/` — guided workflow and 3D hero
+- `src/utils/` — photo, price-card, audio and reel rendering
+- `server.ts` — API and application serving
+
+## Responsible use
+
+Use authorized property photos and verified facts. Review generated copy and pricing before publication; disclose AI narration where used. Do not submit sensitive data to external AI services without appropriate permission. Gemini usage may incur provider charges.
+
+## Project status
+
+Development project. Live deployment, browser compatibility and end-to-end exports must be verified before claiming a stable release. See the [release checklist](docs/release-checklist.md).
+
+Built by [Harpreet Singh Lab](https://github.com/harryin09-labs).
