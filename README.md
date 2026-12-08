@@ -3,7 +3,9 @@
 
 # Listing Studio
 
-**Turn property photos and verified facts into walkthrough reels, branded price cards and a downloadable listing kit.**
+**Turn property photos and verified facts into vertical walkthrough reels, branded price cards and downloadable listing kits.**
+
+An AI-assisted workspace for real estate brokers, agents and property marketing teams.
 
 [![CI](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/actions/workflows/ci.yml/badge.svg)](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/actions/workflows/ci.yml)
 [![React](https://img.shields.io/badge/React-19-133A3D?logo=react&logoColor=F5EFE3)](#technology)
@@ -18,11 +20,12 @@
 
 | | |
 | --- | --- |
-| **Who it helps** | Real estate brokers, agents and marketing teams preparing residential listings, with defaults tailored to Indian property marketing. |
-| **The problem** | Creating a property reel, writing the listing and preparing graphics pulls brokers away from buyer conversations. |
-| **Why it happens** | Photos, copy, graphics, narration and video often live in separate editing and production tools. |
-| **How Listing Studio helps** | Seven stations bring those jobs into one browser workspace with reusable facts, optional Gemini assistance and local media editing. |
-| **Practical benefit** | Prepare consistent assets for multiple channels and hand off a single package for review or publishing. |
+| **What it does** | Turns property photos and facts into listing copy, reel scripts, editable price cards and vertical walkthroughs you can package for download. |
+| **Who it helps** | Brokers, property agents, marketing teams and independent professionals preparing residential listings, with defaults tailored to Indian real estate. |
+| **The problem** | Producing a reel, a description and pricing graphics takes time brokers could spend with prospective buyers. |
+| **Why it happens** | Photo editing, copywriting, graphic design and video production often happen in separate tools. |
+| **How Listing Studio helps** | Seven guided stations reuse one fact sheet across Gemini-assisted drafts, photo lighting, price cards, narration and reel editing. |
+| **Practical benefit** | Prepare consistent material for portals, Instagram and WhatsApp, then hand off one package for review or publishing. |
 
 ## Potential value
 
@@ -68,10 +71,10 @@ This scenario assumes verified facts and photos are ready, one approval pass, an
 
 ## Workflow
 
-1. **Enter verified facts and upload photos.** Select up to eight photos for the walkthrough.
-2. **Prepare assets in React.** Adjust exposure in the browser and optionally send selected photo thumbnails and listing details through Express to Gemini.
-3. **Review and edit.** Use AI-assisted drafts or a local template. Customize copy, price card, narration and scenes.
-4. **Export the listing kit.** Download text and PNG, plus available video and narration. The app also exports selected photos separately.
+1. **Start with a listing.** Enter verified property facts, upload photos and select three to eight images for the walkthrough.
+2. **Work in the browser.** The React workspace runs photo and media tools locally. Express handles optional requests to Gemini.
+3. **Draft and edit.** Generate listing copy and a reel script with Gemini or a local template, then fine-tune lighting, the price card, narration and scenes.
+4. **Download the kit.** Export a ZIP with copy, script, a price card and selected photos, plus the video and narration when available.
 
 | Station | What you can do |
 | --- | --- |
