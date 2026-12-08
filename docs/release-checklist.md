@@ -38,11 +38,11 @@ On 8 December 2026, the owner confirmed the existing Tier 1 Prepay configuration
 | Browser operation | Inference attempts | Provider result | Input tokens from unbilled preflight |
 | --- | ---: | --- | ---: |
 | Photo analysis with four fictional demonstration photos | 2 | HTTP 503 both times. The app returned its recoverable error. | 9,292 |
-| Listing kit from the fictional property's facts | 2 | HTTP 503 capacity response both times. The app emitted its error event. | 2,186 |
+| Listing kit from the fictional property's facts | 3 | HTTP 503 capacity response on all three attempts, including the final Station 3 closure check. The app emitted its error event. | 3,279 |
 | Refine generated kit | 0 | Requires a successfully generated kit. | 0 |
-| **Total** | **4** | **0 successful outputs** | **11,478** |
+| **Total** | **5** | **0 successful outputs** | **12,571** |
 
-Four token-count requests succeeded. Gemini returned no generation usage metadata or generated content, so output structure and claim accuracy remain unverified. The estimated billable cost is **USD 0.00** under Google's treatment of HTTP 5xx responses. Token-count preflights and output caps limited the cumulative worst-case reservation to **USD 0.07005** before the attempts, below the USD 0.10 cap. This is an API estimate. [Gemini billing](https://ai.google.dev/gemini-api/docs/billing#faq) · [Model pricing](https://ai.google.dev/gemini-api/docs/pricing)
+Five token-count requests succeeded. The final browser check explicitly required the live generation endpoint and a completed kit event. Gemini returned HTTP 503 and there was no completed kit event. Gemini returned no generation usage metadata or generated content, so output structure and claim accuracy remain unverified. The estimated billable cost is **USD 0.00** under Google's treatment of HTTP 5xx responses. Token-count preflights and output caps limited the cumulative worst-case reservation to **USD 0.09391** before the attempts, below the USD 0.10 cap. This is an API estimate. [Gemini billing](https://ai.google.dev/gemini-api/docs/billing#faq) · [Model pricing](https://ai.google.dev/gemini-api/docs/pricing)
 
 ## Future improvements
 
