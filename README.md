@@ -99,6 +99,20 @@ Run the app and select **Load demo** to try a fictional apartment without a Gemi
 
 [Short walkthrough demo](docs/assets/studio-demo.gif) · [Sample price card](docs/samples/price-card.png) · [Sample copy and script](docs/samples/listing-kit-copy-and-script.txt) · [Example kit ZIP](docs/samples/example-listing-kit.zip)
 
+## December 2026 — upgraded Canvas prototype
+
+The upgraded Gemini Canvas prototype (screenshots supplied by the maintainer on 9 December 2026) extends the seven-station workflow with the following visible features. These are **prototype observations, not claims that the released React application contains the same implementation**.
+
+| Upgrade | Observed capability |
+| --- | --- |
+| Broker branding | Collapsible brand profile, branding toggle and profile editor entry point. |
+| Listing workspace | New Listing, My Listings, Save Now, More Actions and a last-saved indicator. |
+| Smart validation | Readiness score, critical issues, warnings, recommendations, passed checks and review/report controls. |
+| Asset freshness | Contact-change warning and targeted price card refresh. |
+| Export quality control | Draft ZIP output, optional validation report, automatic checks and manual broker sign-off. |
+
+See [Canvas upgrade preview and acceptance notes](docs/canvas-upgrade-preview.md) for evidence boundaries, screenshot inventory and remaining integration checks. The current released application and its existing screenshots remain unchanged until the upgraded source is integrated and tested.
+
 ## Technology
 
 <details>
