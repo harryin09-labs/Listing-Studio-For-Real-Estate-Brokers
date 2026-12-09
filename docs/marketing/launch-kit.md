@@ -1,8 +1,8 @@
 # Listing Studio launch kit
 
-Harpreet Singh Lab · v1.0.0 launch copy
+Harpreet Singh Lab · v1.0.0-beta.1 prerelease copy
 
-Use the launch copy after the tag and release are live. The demo depicts a fictional property. Pair posts with the [social preview](../assets/social-preview.png), [walkthrough GIF](../assets/studio-demo.gif) or [sample price card](../samples/price-card.png).
+Use the launch copy after the beta tag and prerelease are live. Every promotional post must identify this as a beta and disclose that Gemini integration is experimental and live inference remains unverified; the local template workflow is verified. The demo depicts a fictional property. Pair posts with the [social preview](../assets/social-preview.png), [walkthrough GIF](../assets/studio-demo.gif) or [sample price card](../samples/price-card.png).
 
 ## Five short captions
 
@@ -26,7 +26,7 @@ The fictional demo runs without a Gemini key. If you work with property listings
 
 ### For developers
 
-Listing Studio splits an AI-assisted marketing workflow between Gemini drafts on the server and local photo, audio and video processing in the browser. The same workspace includes a local template mode, an editable price card, a scene timeline and ZIP export.
+Listing Studio splits an AI-assisted marketing workflow between optional experimental Gemini drafts on the server and local photo, audio and video processing in the browser. The same workspace includes a local template mode, an editable price card, a scene timeline and ZIP export.
 
 We built it with React, TypeScript, Express and browser media APIs. There’s a synthetic demo for anyone who wants to investigate the rendering or try the workflow.
 

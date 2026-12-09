@@ -5,11 +5,13 @@
 
 **Turn property photos and verified facts into vertical walkthrough reels, branded price cards and downloadable listing kits.**
 
-An AI-assisted workspace for real estate brokers, agents and property marketing teams.
+A marketing workspace for real estate brokers, agents and property marketing teams.
+
+**v1.0.0-beta.1 — verified local/template workflow. Gemini integration is experimental and live inference remains unverified (HTTP 503). No API key is required for the local demo.**
 
 [![CI](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/actions/workflows/ci.yml/badge.svg)](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/actions/workflows/ci.yml)
 [![React](https://img.shields.io/badge/React-19-133A3D?logo=react&logoColor=F5EFE3)](#technology)
-[![Gemini](https://img.shields.io/badge/Gemini-AI%20assisted-133A3D?logo=googlegemini&logoColor=F5EFE3)](#technology)
+[![Gemini](https://img.shields.io/badge/Gemini-experimental-133A3D?logo=googlegemini&logoColor=F5EFE3)](#technology)
 
 [Demo & samples](#demo-and-samples) · [Quick start](#quick-start) · [Workflow](#workflow) · [Release evidence](docs/release-checklist.md)
 
@@ -24,7 +26,7 @@ An AI-assisted workspace for real estate brokers, agents and property marketing 
 | **Who it helps** | Brokers, property agents, marketing teams and independent professionals preparing residential listings, with defaults tailored to Indian real estate. |
 | **The problem** | Producing a reel, a description and pricing graphics takes time brokers could spend with prospective buyers. |
 | **Why it happens** | Photo editing, copywriting, graphic design and video production often happen in separate tools. |
-| **How Listing Studio helps** | Seven guided stations reuse one fact sheet across Gemini-assisted drafts, photo lighting, price cards, narration and reel editing. |
+| **How Listing Studio helps** | Seven guided stations reuse one fact sheet across local template drafts and optional experimental Gemini drafts, photo lighting, price cards, narration and reel editing. |
 | **Practical benefit** | Prepare consistent material for portals, Instagram and WhatsApp, then hand off one package for review or publishing. |
 
 ## Potential value
@@ -54,7 +56,7 @@ This scenario assumes verified facts and photos are ready, one approval pass, an
 | WhatsApp promotion | Share the photo, price card or reel alongside concise property copy and an approved contact number. |
 | Property portals | Start a portal description from the same fact sheet used for graphics and video. |
 | Branded price cards | Build a shareable 1080 × 1920 pricing graphic with editable highlights, a call to action and photo backgrounds. |
-| AI-assisted narration | Start with a Gemini-assisted script and record it or import an externally generated voice track. |
+| AI-assisted narration | Start with a template script or optional experimental Gemini-assisted script and record it or import an externally generated voice track. |
 | Agency workflows | Give a reviewer the copy, graphics and available media in one handoff package. |
 | Downloadable marketing kits | Bundle the price card, copy and any exported reel or narration into a ZIP. |
 
@@ -107,7 +109,7 @@ Run the app and select **Load demo** to try a fictional apartment without a Gemi
 | React | Renders the seven-station workspace and keeps the current listing in sync. |
 | TypeScript | Defines contracts for property inputs, media, kits and exports. |
 | Vite | Serves the frontend in development and builds the production bundle. |
-| Google Gemini AI | Drafts or refines kit copy and analyzes selected photo thumbnails through the server. |
+| Google Gemini AI | Experimental integration intended to draft or refine copy and analyze selected thumbnails; live inference has not passed acceptance. |
 | Google AI Studio | Provides Gemini key setup and an optional external workflow for generating speech to import. |
 | Express.js | Serves the application and handles the AI endpoints. |
 | Node.js | Runs the Express server and the automated regression tests. |
@@ -159,6 +161,6 @@ The production server serves the built frontend and API on loopback by default. 
 
 ## Project status and contributions
 
-The v1.0.0 release candidate focuses on the local broker workflow. Hosted access controls and broader browser verification are follow-up work. See the [release evidence](docs/release-checklist.md) and [draft release notes](docs/releases/v1.0.0.md). The project is licensed under the [MIT License](LICENSE), with copyright held by Harpreet Singh Lab (HSL). Third-party dependencies retain their own licenses.
+The v1.0.0-beta.1 prerelease focuses on the local broker workflow. Hosted access controls and broader browser verification are follow-up work. See the [release evidence](docs/release-checklist.md) and [beta release notes](docs/releases/v1.0.0.md). The project is licensed under the [MIT License](LICENSE), with copyright held by Harpreet Singh Lab (HSL). Third-party dependencies retain their own licenses.
 
 Built by [Harpreet Singh Lab](https://github.com/harryin09-labs). If you try the demo, [open an issue](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/issues/new) with the browser and station you tested, star the repository, or share the walkthrough with a broker. [Launch kit](docs/marketing/launch-kit.md)

@@ -1,6 +1,6 @@
-# Listing Studio v1.0.0 release evidence
+# Listing Studio v1.0.0-beta.1 release evidence
 
-**Verdict: BLOCKED.** Gemini returned HTTP 503 on the live photo and listing-kit requests. Successful provider acceptance remains a release gate. MIT licensing and conditional launch authorization were approved by the owner on 8 December 2026.
+**Verdict: Beta candidate — live Gemini acceptance remains BLOCKED.** On 8 December 2026 the owner explicitly authorized a beta prerelease with experimental, unverified Gemini integration and no additional paid inference. Stable v1.0.0 remains gated on successful live provider acceptance.
 
 ## Before and after
 
@@ -75,7 +75,8 @@ At 90 manual minutes versus 20 minutes in Listing Studio, five listings represen
 ## Launch gates
 
 - [x] Confirm the license decision and rights-holder name; add the MIT license.
-- [ ] Obtain successful live Gemini generation and validate the returned facts and structure. The approved acceptance run was blocked by HTTP 503.
+- [ ] Stable-only gate: obtain successful live Gemini generation and validate returned facts and structure. Five attempts returned HTTP 503. This is explicitly not a beta publication gate. No further paid inference is authorized.
 - [x] Verify the active repository social preview against the original artwork.
 - [x] Obtain conditional owner approval (8 December 2026).
-- [ ] After remaining blocking gates pass, merge, tag, publish, verify asset downloads and confirm post-merge CI.
+- [x] Owner approved v1.0.0-beta.1 prerelease with explicit Gemini limitation and no further paid inference (8 December 2026).
+- [ ] Beta: verify exact candidate CI, merge, verify post-merge CI, tag, publish as prerelease and verify assets. Do not publish stable v1.0.0.
