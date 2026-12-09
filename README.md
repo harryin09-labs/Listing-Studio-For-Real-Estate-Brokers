@@ -111,7 +111,7 @@ The upgraded Gemini Canvas prototype (screenshots supplied by the maintainer on 
 | Asset freshness | Contact-change warning and targeted price card refresh. |
 | Export quality control | Draft ZIP output, optional validation report, automatic checks and manual broker sign-off. |
 
-See [Canvas upgrade preview and acceptance notes](docs/canvas-upgrade-preview.md) for evidence boundaries, screenshot inventory and remaining integration checks. The current released application and its existing screenshots remain unchanged until the upgraded source is integrated and tested.
+See [Canvas upgrade preview and acceptance notes](docs/canvas-upgrade-preview.md) for evidence boundaries, screenshot inventory and remaining integration checks. The uploaded standalone implementation is now available at [Canvas edition](canvas-edition/listing_studio.html) (download and open in Chrome, or serve locally). It is a separate preview, not a replacement for the released React application. JavaScript syntax check passed on the uploaded file; browser acceptance remains pending. The standalone source has an empty API key and direct Gemini requests; do not embed a secret in public client code. Local template mode is the intended no-key workflow.
 
 ## Technology
 
