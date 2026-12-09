@@ -256,34 +256,34 @@ export default function Station3Kit({
           type="button"
           disabled={loadingWrite}
           onClick={handleBuildTemplate}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#2A5458] bg-[#071A1C] px-4 py-2.5 text-sm font-medium text-[#F5EFE3] transition-colors hover:border-[#D4AF6A] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)] px-4 py-2.5 text-sm font-medium text-[var(--text-ivory)] transition-colors hover:border-[var(--accent-brass)] disabled:opacity-50 whitespace-nowrap cursor-pointer"
         >
-          <Wrench className="h-4 w-4 text-[#D4AF6A]" />
+          <Wrench className="h-4 w-4 text-[var(--accent-brass)]" />
           <span>Build a template without AI</span>
         </button>
       </div>
 
       {/* Live Streaming Preview */}
       {loadingWrite && (
-        <div className="rounded-2xl border border-[#D4AF6A]/45 bg-[#071A1C] p-4">
-          <div className="mb-2 flex items-center justify-between text-xs text-[#D4AF6A]">
+        <div className="rounded-2xl border border-[var(--accent-brass)]/45 bg-[var(--bg-base)] p-4">
+          <div className="mb-2 flex items-center justify-between text-xs text-[var(--accent-brass)]">
             <span className="font-mono-label uppercase tracking-wider">Live response</span>
             <span>{statusNote}</span>
           </div>
-          <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono-label text-xs leading-relaxed text-[#BFD3CF]">
+          <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono-label text-xs leading-relaxed text-[var(--text-soft)]">
             {streamPreview || 'Waiting for first tokens...'}
           </pre>
         </div>
       )}
 
       {!loadingWrite && statusNote && (
-        <div className="rounded-xl border border-[#2A5458] bg-[#071A1C]/75 px-4 py-2.5 text-xs text-[#BFD3CF]">
+        <div className="rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)]/75 px-4 py-2.5 text-xs text-[var(--text-soft)]">
           {statusNote}
         </div>
       )}
 
       {errorMsg && (
-        <div className="rounded-xl border border-[#D4AF6A]/65 bg-[#D4AF6A]/10 px-4 py-2.5 text-xs font-medium text-[#F5EFE3]">
+        <div className="rounded-xl border border-[var(--accent-brass)]/65 bg-[#D4AF6A]/10 px-4 py-2.5 text-xs font-medium text-[var(--text-ivory)]">
           {errorMsg}
         </div>
       )}
@@ -291,7 +291,7 @@ export default function Station3Kit({
       {/* Kit Viewer Tabs */}
       {kit && (
         <div className="space-y-5">
-          <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#2A5458] bg-[#071A1C] p-1.5">
+          <div className="flex flex-wrap gap-1.5 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)] p-1.5">
             {tabs.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -305,7 +305,7 @@ export default function Station3Kit({
                   className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     active
                       ? 'bg-[#D4AF6A] text-[#071A1C]'
-                      : 'text-[#BFD3CF] hover:bg-[#0F2E2E] hover:text-[#F5EFE3]'
+                      : 'text-[var(--text-soft)] hover:bg-[var(--bg-panel)] hover:text-[var(--text-ivory)]'
                   }`}
                 >
                   {tab.label}
@@ -317,15 +317,15 @@ export default function Station3Kit({
           {/* Tab 1 (Default): Fact check + Removed */}
           {activeTab === 'fact_check' && (
             <div className="space-y-5">
-              <div className="rounded-2xl border border-[#2A5458] bg-[#071A1C]/70 p-4">
-                <h4 className="font-display mb-3 text-sm font-semibold text-[#F5EFE3]">
+              <div className="rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)]/70 p-4">
+                <h4 className="font-display mb-3 text-sm font-semibold text-[var(--text-ivory)]">
                   Verified claims ({kit.fact_check.length})
                 </h4>
-                <div className="divide-y divide-[#2A5458]/50">
+                <div className="divide-y divide-[var(--border-teal)]/50">
                   {kit.fact_check.map((item, idx) => (
                     <div key={idx} className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-2 sm:gap-4">
-                      <p className="text-sm text-[#F5EFE3]">{item.claim}</p>
-                      <p className="font-mono-label text-xs text-[#D4AF6A] sm:text-right">
+                      <p className="text-sm text-[var(--text-ivory)]">{item.claim}</p>
+                      <p className="font-mono-label text-xs text-[var(--accent-brass)] sm:text-right">
                         Source: {item.source}
                       </p>
                     </div>
@@ -333,17 +333,17 @@ export default function Station3Kit({
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#2A5458] bg-[#071A1C]/70 p-4">
-                <h4 className="font-display mb-2 text-sm font-semibold text-[#F5EFE3]">
+              <div className="rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)]/70 p-4">
+                <h4 className="font-display mb-2 text-sm font-semibold text-[var(--text-ivory)]">
                   Removed or left out ({kit.removed.length})
                 </h4>
-                <p className="mb-3 text-xs text-[#BFD3CF]">
+                <p className="mb-3 text-xs text-[var(--text-soft)]">
                   Details deliberately omitted because they were not in your fact sheet.
                 </p>
                 {kit.removed.length === 0 ? (
-                  <p className="text-xs text-[#BFD3CF]">Nothing had to be removed.</p>
+                  <p className="text-xs text-[var(--text-soft)]">Nothing had to be removed.</p>
                 ) : (
-                  <ul className="space-y-1.5 text-sm text-[#BFD3CF]">
+                  <ul className="space-y-1.5 text-sm text-[var(--text-soft)]">
                     {kit.removed.map((entry, idx) => (
                       <li key={idx} className="flex items-start gap-2">
                         <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4AF6A]" />
@@ -359,11 +359,11 @@ export default function Station3Kit({
           {/* Tab 2: Reel plan */}
           {activeTab === 'reel' && (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#BFD3CF]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-soft)]">
                 <span>
-                  Title: <strong className="text-[#F5EFE3]">{kit.title}</strong>
+                  Title: <strong className="text-[var(--text-ivory)]">{kit.title}</strong>
                 </span>
-                <span className="font-mono-label tabular-nums text-[#D4AF6A]">
+                <span className="font-mono-label tabular-nums text-[var(--accent-brass)]">
                   Look: {kit.style} · Music: {kit.music} · Total:{' '}
                   {kit.reel.reduce((s, p) => s + p.seconds, 0).toFixed(1)}s
                 </span>
@@ -372,26 +372,26 @@ export default function Station3Kit({
                 {kit.reel.map((page) => (
                   <div
                     key={page.page}
-                    className="rounded-xl border border-[#2A5458] bg-[#071A1C]/80 p-3.5"
+                    className="rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)]/80 p-3.5"
                   >
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono-label text-xs font-semibold text-[#D4AF6A] tabular-nums">
+                        <span className="font-mono-label text-xs font-semibold text-[var(--accent-brass)] tabular-nums">
                           Page {page.page}
                         </span>
-                        <span className="text-xs text-[#BFD3CF]">
+                        <span className="text-xs text-[var(--text-soft)]">
                           · {page.photo === 0 ? 'Price card end card' : `Photo ${page.photo}`}
                         </span>
-                        <span className="text-xs text-[#BFD3CF]">· {page.label}</span>
+                        <span className="text-xs text-[var(--text-soft)]">· {page.label}</span>
                       </div>
-                      <span className="font-mono-label text-xs text-[#BFD3CF] tabular-nums">
+                      <span className="font-mono-label text-xs text-[var(--text-soft)] tabular-nums">
                         {page.seconds}s · {page.motion}
                       </span>
                     </div>
-                    <p className="font-display text-sm font-semibold text-[#F5EFE3]">
+                    <p className="font-display text-sm font-semibold text-[var(--text-ivory)]">
                       On screen: {page.on_screen}
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-[#BFD3CF]">
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-soft)]">
                       Voice: {page.voice}
                     </p>
                   </div>
@@ -422,29 +422,29 @@ export default function Station3Kit({
               ].map((block) => (
                 <div
                   key={block.key}
-                  className="rounded-2xl border border-[#2A5458] bg-[#071A1C]/80 p-4"
+                  className="rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)]/80 p-4"
                 >
                   <div className="mb-2.5 flex items-center justify-between gap-2">
-                    <h4 className="font-display text-sm font-semibold text-[#F5EFE3]">{block.title}</h4>
+                    <h4 className="font-display text-sm font-semibold text-[var(--text-ivory)]">{block.title}</h4>
                     <button
                       type="button"
                       onClick={() => void handleCopy(block.key, block.text)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A5458] bg-[#0F2E2E] px-3 py-1.5 text-xs font-medium text-[#F5EFE3] transition-colors hover:border-[#D4AF6A] whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-teal)] bg-[var(--bg-panel)] px-3 py-1.5 text-xs font-medium text-[var(--text-ivory)] transition-colors hover:border-[var(--accent-brass)] whitespace-nowrap cursor-pointer"
                     >
                       {copiedKey === block.key ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-[#D4AF6A]" />
+                          <Check className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
                           <span>Copied</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="h-3.5 w-3.5 text-[#D4AF6A]" />
+                          <Copy className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
                           <span>Copy</span>
                         </>
                       )}
                     </button>
                   </div>
-                  <p className="whitespace-pre-line text-sm leading-relaxed text-[#BFD3CF]">{block.text}</p>
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--text-soft)]">{block.text}</p>
                 </div>
               ))}
             </div>
@@ -456,12 +456,12 @@ export default function Station3Kit({
               {kit.faq.map((item, idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl border border-[#2A5458] bg-[#071A1C]/80 p-4"
+                  className="rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)]/80 p-4"
                 >
-                  <p className="font-display text-sm font-semibold text-[#F5EFE3]">
+                  <p className="font-display text-sm font-semibold text-[var(--text-ivory)]">
                     {idx + 1}. {item.q}
                   </p>
-                  <p className="mt-1.5 text-sm text-[#BFD3CF]">{item.a}</p>
+                  <p className="mt-1.5 text-sm text-[var(--text-soft)]">{item.a}</p>
                 </div>
               ))}
             </div>
@@ -470,15 +470,15 @@ export default function Station3Kit({
           {/* Tab 5: Editable Kit JSON */}
           {activeTab === 'json' && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-[#BFD3CF]">
+              <div className="flex items-center justify-between text-xs text-[var(--text-soft)]">
                 <span className="inline-flex items-center gap-1.5">
-                  <FileCode2 className="h-4 w-4 text-[#D4AF6A]" />
+                  <FileCode2 className="h-4 w-4 text-[var(--accent-brass)]" />
                   Edits update the price card, voice script, reel studio and downloads live.
                 </span>
                 {jsonError ? (
-                  <span className="text-[#F2A68D]">{jsonError}</span>
+                  <span className="text-[var(--signal-error)]">{jsonError}</span>
                 ) : (
-                  <span className="text-[#9CD3B0]">Valid JSON synced</span>
+                  <span className="text-[var(--signal-good)]">Valid JSON synced</span>
                 )}
               </div>
               <textarea
@@ -486,14 +486,14 @@ export default function Station3Kit({
                 value={jsonDraft}
                 onChange={(e) => handleJsonEdit(e.target.value)}
                 spellCheck={false}
-                className="font-mono-label w-full rounded-xl border border-[#2A5458] bg-[#071A1C] p-3.5 text-xs leading-relaxed text-[#F5EFE3] focus:border-[#D4AF6A] focus:outline-none"
+                className="font-mono-label w-full rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)] p-3.5 text-xs leading-relaxed text-[var(--text-ivory)] focus:border-[var(--accent-brass)] focus:outline-none"
               />
             </div>
           )}
 
           {/* Ask Google AI Studio to change anything */}
-          <div className="rounded-2xl border border-[#2A5458] bg-[#071A1C]/80 p-4 space-y-3">
-            <label htmlFor="ai-change-input" className="block font-display text-sm font-semibold text-[#F5EFE3]">
+          <div className="rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)]/80 p-4 space-y-3">
+            <label htmlFor="ai-change-input" className="block font-display text-sm font-semibold text-[var(--text-ivory)]">
               Ask Google AI Studio to change anything
             </label>
             <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -508,7 +508,7 @@ export default function Station3Kit({
                   }
                 }}
                 placeholder="For example: Make the opening warmer or hold the balcony longer"
-                className="min-w-0 flex-1 rounded-xl border border-[#2A5458] bg-[#0F2E2E] px-3.5 py-2.5 text-sm text-[#F5EFE3] placeholder-[#BFD3CF]/50 focus:border-[#D4AF6A] focus:outline-none"
+                className="min-w-0 flex-1 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-panel)] px-3.5 py-2.5 text-sm text-[var(--text-ivory)] placeholder-[var(--text-soft)]/50 focus:border-[var(--accent-brass)] focus:outline-none"
               />
               <button
                 type="button"
@@ -532,7 +532,7 @@ export default function Station3Kit({
                     setChangeRequest(chip);
                     void handleApplyChange(chip);
                   }}
-                  className="rounded-lg border border-[#2A5458] bg-[#0F2E2E] px-3 py-1.5 text-xs text-[#BFD3CF] transition-colors hover:border-[#D4AF6A] hover:text-[#F5EFE3] disabled:opacity-50 cursor-pointer"
+                  className="rounded-lg border border-[var(--border-teal)] bg-[var(--bg-panel)] px-3 py-1.5 text-xs text-[var(--text-soft)] transition-colors hover:border-[var(--accent-brass)] hover:text-[var(--text-ivory)] disabled:opacity-50 cursor-pointer"
                 >
                   {chip}
                 </button>

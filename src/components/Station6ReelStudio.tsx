@@ -38,6 +38,7 @@ interface Station6ReelStudioProps {
   voiceState: VoiceState;
   exportedReel: ExportedReel | null;
   replaySignal: number;
+  active: boolean;
   onChangeLook: (look: LookTheme) => void;
   onChangeMusic: (music: MusicMood) => void;
   onUpdatePage: (index: number, nextPage: ReelPage) => void;
@@ -90,6 +91,7 @@ export default function Station6ReelStudio({
   voiceState,
   exportedReel,
   replaySignal,
+  active,
   onChangeLook,
   onChangeMusic,
   onUpdatePage,
@@ -160,13 +162,13 @@ export default function Station6ReelStudio({
 
   // Redraw static frame whenever props or scrubbed time change while paused
   useEffect(() => {
-    if (!isPlaying && !isExporting) {
+    if (active && !isPlaying && !isExporting) {
       drawAtTime(currentTime);
       if (document.fonts && document.fonts.ready) {
         void document.fonts.ready.then(() => drawAtTime(currentTime));
       }
     }
-  }, [currentTime, drawAtTime, isPlaying, isExporting]);
+  }, [active, currentTime, drawAtTime, isPlaying, isExporting]);
 
   // Cleanup audio/rAF on unmount
   useEffect(() => {
@@ -230,14 +232,16 @@ export default function Station6ReelStudio({
     [activeVoiceBuffer, drawAtTime, isExporting, kit.reel, music, stopPlayback, totalDuration]
   );
 
+  useEffect(() => { if (!active) stopPlayback(); }, [active, stopPlayback]);
+
   // Replay reel automatically whenever Station 3 "Ask Google AI Studio to change anything" completes
   const lastReplayRef = useRef(replaySignal);
   useEffect(() => {
-    if (replaySignal > lastReplayRef.current) {
+    if (active && replaySignal > lastReplayRef.current) {
       lastReplayRef.current = replaySignal;
       startPlaybackFrom(0);
     }
-  }, [replaySignal, startPlaybackFrom]);
+  }, [active, replaySignal, startPlaybackFrom]);
 
   const togglePlayPause = () => {
     playClickTick();
@@ -427,24 +431,26 @@ export default function Station6ReelStudio({
   };
 
   const inputClass =
-    'w-full min-w-0 box-border rounded-xl border border-[#2A5458] bg-[#071A1C] px-3 py-2 text-sm text-[#F5EFE3] focus:border-[#D4AF6A] focus:outline-none';
+    'w-full min-w-0 box-border rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-ivory)] focus:border-[var(--accent-brass)] focus:outline-none';
 
   return (
-    <div className="box-border grid w-full min-w-0 grid-cols-1 gap-6 min-[960px]:grid-cols-[360px_minmax(0,1fr)]">
-      {/* LEFT COLUMN (360px on >=960px): Preview, Controls, Look/Music, Export */}
+    <div className="box-border grid w-full min-w-0 grid-cols-1 gap-6 min-[960px]:grid-cols-[300px_minmax(0,1fr)]">
+      {/* LEFT COLUMN (300px on >=960px): Preview, Controls, Look/Music, Export */}
       <div className="box-border flex min-w-0 flex-col gap-4">
         {/* 9:16 Preview Canvas */}
-        <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-2xl border border-[#2A5458] bg-[#071A1C] shadow-2xl">
+        <div className="mx-auto w-full max-w-[270px] overflow-hidden rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)] shadow-2xl">
           <canvas
             ref={canvasRef}
             width={REEL_WIDTH}
             height={REEL_HEIGHT}
+            role="img"
+            aria-label="Vertical reel preview"
             className="block aspect-[9/16] w-full h-auto"
           />
         </div>
 
         {/* Play / Pause + Scrub Bar + Time */}
-        <div className="box-border flex min-w-0 items-center gap-3 rounded-xl border border-[#2A5458] bg-[#071A1C] px-3.5 py-2.5">
+        <div className="box-border flex min-w-0 items-center gap-3 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)] px-3.5 py-2.5">
           <button
             type="button"
             disabled={isExporting}
@@ -467,16 +473,69 @@ export default function Station6ReelStudio({
             className="brass-range min-w-0 flex-1"
           />
 
-          <span className="font-mono-label shrink-0 text-xs text-[#BFD3CF] tabular-nums">
+          <span className="font-mono-label shrink-0 text-xs text-[var(--text-soft)] tabular-nums">
             {currentTime.toFixed(1)}s / {totalDuration.toFixed(1)}s
           </span>
         </div>
 
+        {/* Export Box */}
+        <div className="box-border min-w-0 space-y-3 rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)] p-4">
+          <button
+            type="button"
+            disabled={isExporting}
+            onClick={() => void handleExportReel()}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF6A] px-5 py-3 text-sm font-semibold text-[#071A1C] transition-colors hover:bg-[#E2C17F] disabled:opacity-60 cursor-pointer"
+          >
+            {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Film className="h-4 w-4" />}
+            <span>{isExporting ? `Rendering reel (${exportProgress}%)` : 'Export the reel'}</span>
+          </button>
+
+          {isExporting && (
+            <div className="space-y-1.5">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-panel)]">
+                <div
+                  className="h-full rounded-full bg-[#D4AF6A] transition-all duration-150"
+                  style={{ width: `${exportProgress}%` }}
+                />
+              </div>
+              <p className="text-center text-xs text-[var(--accent-brass)]">
+                Keep this tab on screen while it records
+              </p>
+            </div>
+          )}
+
+          <p className="text-xs text-[var(--text-soft)]">Keep this tab visible during export. The browser selects MP4 or WebM based on its recording support.</p>
+          {exportError && (
+            <p role="alert" className="text-xs text-[var(--signal-error)]">{exportError}</p>
+          )}
+
+          {exportedReel && !isExporting && (
+            <div className="space-y-3 border-t border-[var(--border-teal)]/60 pt-3">
+              <video
+                controls
+                playsInline
+                src={exportedReel.url}
+                className="mx-auto max-h-[300px] w-full rounded-xl border border-[var(--border-teal)] bg-black"
+              />
+              <button
+                type="button"
+                onClick={handleDownloadReel}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--accent-brass)] bg-[#D4AF6A]/15 px-4 py-2.5 text-xs font-semibold text-[var(--text-ivory)] transition-colors hover:bg-[#D4AF6A]/25 cursor-pointer"
+              >
+                <Download className="h-4 w-4 text-[var(--accent-brass)]" />
+                <span>Download reel (.{exportedReel.extension})</span>
+              </button>
+              {downloadMsg && (
+                <p className="text-center text-xs text-[var(--text-soft)]">{downloadMsg}</p>
+              )}
+            </div>
+          )}
+        </div>
         {/* Look and Music Pickers */}
-        <div className="box-border grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-[#2A5458] bg-[#071A1C] p-3.5">
+        <div className="box-border grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)] p-3.5">
           <div className="min-w-0">
-            <span className="mb-1.5 block text-xs font-medium text-[#BFD3CF]">Look</span>
-            <div className="grid grid-cols-3 gap-1 rounded-lg border border-[#2A5458] bg-[#0F2E2E] p-1">
+            <span className="mb-1.5 block text-xs font-medium text-[var(--text-soft)]">Look</span>
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--border-teal)] bg-[var(--bg-panel)] p-1">
               {(['teal', 'ivory', 'dusk'] as LookTheme[]).map((l) => (
                 <button
                   key={l}
@@ -487,7 +546,7 @@ export default function Station6ReelStudio({
                     onChangeLook(l);
                   }}
                   className={`rounded-md py-1.5 text-xs font-semibold capitalize transition-colors cursor-pointer ${
-                    look === l ? 'bg-[#D4AF6A] text-[#071A1C]' : 'text-[#BFD3CF] hover:text-[#F5EFE3]'
+                    look === l ? 'bg-[#D4AF6A] text-[#071A1C]' : 'text-[var(--text-soft)] hover:text-[var(--text-ivory)]'
                   }`}
                 >
                   {l}
@@ -497,8 +556,8 @@ export default function Station6ReelStudio({
           </div>
 
           <div className="min-w-0">
-            <span className="mb-1.5 block text-xs font-medium text-[#BFD3CF]">Music</span>
-            <div className="grid grid-cols-4 gap-1 rounded-lg border border-[#2A5458] bg-[#0F2E2E] p-1">
+            <span className="mb-1.5 block text-xs font-medium text-[var(--text-soft)]">Music</span>
+            <div className="grid grid-cols-4 gap-1 rounded-lg border border-[var(--border-teal)] bg-[var(--bg-panel)] p-1">
               {(['calm', 'bright', 'luxe', 'off'] as MusicMood[]).map((m) => (
                 <button
                   key={m}
@@ -509,7 +568,7 @@ export default function Station6ReelStudio({
                     onChangeMusic(m);
                   }}
                   className={`rounded-md py-1.5 text-xs font-semibold capitalize transition-colors cursor-pointer ${
-                    music === m ? 'bg-[#D4AF6A] text-[#071A1C]' : 'text-[#BFD3CF] hover:text-[#F5EFE3]'
+                    music === m ? 'bg-[#D4AF6A] text-[#071A1C]' : 'text-[var(--text-soft)] hover:text-[var(--text-ivory)]'
                   }`}
                 >
                   {m}
@@ -519,69 +578,17 @@ export default function Station6ReelStudio({
           </div>
         </div>
 
-        {/* Export Box */}
-        <div className="box-border min-w-0 space-y-3 rounded-2xl border border-[#2A5458] bg-[#071A1C] p-4">
-          <button
-            type="button"
-            disabled={isExporting}
-            onClick={() => void handleExportReel()}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF6A] px-5 py-3 text-sm font-semibold text-[#071A1C] transition-colors hover:bg-[#E2C17F] disabled:opacity-60 cursor-pointer"
-          >
-            {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Film className="h-4 w-4" />}
-            <span>{isExporting ? `Recording reel (${exportProgress}%)` : 'Export the reel'}</span>
-          </button>
-
-          {isExporting && (
-            <div className="space-y-1.5">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#0F2E2E]">
-                <div
-                  className="h-full rounded-full bg-[#D4AF6A] transition-all duration-150"
-                  style={{ width: `${exportProgress}%` }}
-                />
-              </div>
-              <p className="text-center text-xs text-[#D4AF6A]">
-                Keep this tab on screen while it records
-              </p>
-            </div>
-          )}
-
-          {exportError && (
-            <p className="text-xs text-[#F2A68D]">{exportError}</p>
-          )}
-
-          {exportedReel && !isExporting && (
-            <div className="space-y-3 border-t border-[#2A5458]/60 pt-3">
-              <video
-                controls
-                playsInline
-                src={exportedReel.url}
-                className="mx-auto max-h-[300px] w-full rounded-xl border border-[#2A5458] bg-black"
-              />
-              <button
-                type="button"
-                onClick={handleDownloadReel}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#D4AF6A] bg-[#D4AF6A]/15 px-4 py-2.5 text-xs font-semibold text-[#F5EFE3] transition-colors hover:bg-[#D4AF6A]/25 cursor-pointer"
-              >
-                <Download className="h-4 w-4 text-[#D4AF6A]" />
-                <span>Download reel (.{exportedReel.extension})</span>
-              </button>
-              {downloadMsg && (
-                <p className="text-center text-xs text-[#BFD3CF]">{downloadMsg}</p>
-              )}
-            </div>
-          )}
-        </div>
       </div>
 
       {/* RIGHT COLUMN (1fr, min-w-0): Sideways Timeline Strip + Page Editor Card */}
       <div className="box-border flex min-w-0 flex-col gap-5">
         {/* Timeline Strip */}
-        <div className="box-border min-w-0 rounded-2xl border border-[#2A5458] bg-[#071A1C]/80 p-4">
+        <div className="box-border min-w-0 rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)]/80 p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h4 className="font-display text-sm font-semibold text-[#F5EFE3]">
+            <h4 className="font-display text-sm font-semibold text-[var(--text-ivory)]">
               Reel timeline ({kit.reel.length} pages)
             </h4>
-            <span className="font-mono-label text-xs text-[#D4AF6A] tabular-nums">
+            <span className="font-mono-label text-xs text-[var(--accent-brass)] tabular-nums">
               {totalDuration.toFixed(1)}s total
             </span>
           </div>
@@ -595,13 +602,13 @@ export default function Station6ReelStudio({
                   key={`${page.page}-${idx}`}
                   type="button"
                   onClick={() => selectTimelineCard(idx)}
-                  className={`box-border flex w-[112px] shrink-0 flex-col overflow-hidden rounded-xl border bg-[#0F2E2E] text-left transition-colors cursor-pointer ${
+                  className={`box-border flex w-[112px] shrink-0 flex-col overflow-hidden rounded-xl border bg-[var(--bg-panel)] text-left transition-colors cursor-pointer ${
                     selected
-                      ? 'border-[#D4AF6A] ring-1 ring-[#D4AF6A]'
-                      : 'border-[#2A5458] hover:border-[#D4AF6A]/60'
+                      ? 'border-[var(--accent-brass)] ring-1 ring-[var(--accent-brass)]'
+                      : 'border-[var(--border-teal)] hover:border-[var(--accent-brass)]/60'
                   }`}
                 >
-                  <div className="relative h-[160px] w-[112px] overflow-hidden bg-[#071A1C]">
+                  <div className="relative h-[160px] w-[112px] overflow-hidden bg-[var(--bg-base)]">
                     {page.photo === 0 ? (
                       <MiniEndCardThumb
                         kit={kit}
@@ -616,20 +623,20 @@ export default function Station6ReelStudio({
                         className="block h-[160px] w-[112px] object-cover"
                       />
                     ) : (
-                      <div className="flex h-[160px] w-[112px] items-center justify-center text-xs text-[#BFD3CF]">
+                      <div className="flex h-[160px] w-[112px] items-center justify-center text-xs text-[var(--text-soft)]">
                         Photo {page.photo}
                       </div>
                     )}
-                    <span className="font-mono-label absolute top-1.5 left-1.5 rounded bg-[#071A1C]/85 px-1.5 py-0.5 text-[10px] font-semibold text-[#D4AF6A] tabular-nums">
+                    <span className="font-mono-label absolute top-1.5 left-1.5 rounded bg-[var(--bg-base)]/85 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-brass)] tabular-nums">
                       P{idx + 1}
                     </span>
                   </div>
 
                   <div className="box-border w-[112px] p-2">
-                    <p className="truncate text-xs font-semibold text-[#F5EFE3]">
+                    <p className="truncate text-xs font-semibold text-[var(--text-ivory)]">
                       {page.label || `Page ${idx + 1}`}
                     </p>
-                    <p className="font-mono-label mt-0.5 truncate text-[10px] text-[#BFD3CF] tabular-nums">
+                    <p className="font-mono-label mt-0.5 truncate text-[10px] text-[var(--text-soft)] tabular-nums">
                       {page.seconds}s · {page.motion}
                     </p>
                   </div>
@@ -641,19 +648,19 @@ export default function Station6ReelStudio({
 
         {/* Page Editor Card */}
         {selectedPage && (
-          <div className="box-border min-w-0 rounded-2xl border border-[#2A5458] bg-[#071A1C]/80 p-5">
+          <div className="box-border min-w-0 rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)]/80 p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-display text-base font-semibold text-[#F5EFE3]">
+              <h4 className="font-display text-base font-semibold text-[var(--text-ivory)]">
                 Edit page {selectedIndex + 1}
               </h4>
-              <span className="font-mono-label text-xs text-[#D4AF6A]">
+              <span className="font-mono-label text-xs text-[var(--accent-brass)]">
                 {selectedPage.photo === 0 ? 'Price card end card' : `Photo ${selectedPage.photo}`}
               </span>
             </div>
 
             <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="min-w-0">
-                <label htmlFor="pe-photo" className="mb-1 block text-xs text-[#BFD3CF]">
+                <label htmlFor="pe-photo" className="mb-1 block text-xs text-[var(--text-soft)]">
                   Photo
                 </label>
                 <select
@@ -678,7 +685,7 @@ export default function Station6ReelStudio({
               </div>
 
               <div className="min-w-0">
-                <label htmlFor="pe-motion" className="mb-1 block text-xs text-[#BFD3CF]">
+                <label htmlFor="pe-motion" className="mb-1 block text-xs text-[var(--text-soft)]">
                   Motion
                 </label>
                 <select
@@ -696,7 +703,7 @@ export default function Station6ReelStudio({
               </div>
 
               <div className="min-w-0">
-                <label htmlFor="pe-seconds" className="mb-1 block text-xs text-[#BFD3CF]">
+                <label htmlFor="pe-seconds" className="mb-1 block text-xs text-[var(--text-soft)]">
                   Seconds
                 </label>
                 <input
@@ -717,7 +724,7 @@ export default function Station6ReelStudio({
               </div>
 
               <div className="min-w-0">
-                <label htmlFor="pe-label" className="mb-1 block text-xs text-[#BFD3CF]">
+                <label htmlFor="pe-label" className="mb-1 block text-xs text-[var(--text-soft)]">
                   Label
                 </label>
                 <input
@@ -730,7 +737,7 @@ export default function Station6ReelStudio({
               </div>
 
               <div className="min-w-0 sm:col-span-2">
-                <label htmlFor="pe-onscreen" className="mb-1 block text-xs text-[#BFD3CF]">
+                <label htmlFor="pe-onscreen" className="mb-1 block text-xs text-[var(--text-soft)]">
                   On screen text
                 </label>
                 <input
@@ -743,7 +750,7 @@ export default function Station6ReelStudio({
               </div>
 
               <div className="min-w-0 sm:col-span-2">
-                <label htmlFor="pe-voice" className="mb-1 block text-xs text-[#BFD3CF]">
+                <label htmlFor="pe-voice" className="mb-1 block text-xs text-[var(--text-soft)]">
                   Voice line (captions draw 3 words at a time)
                 </label>
                 <textarea

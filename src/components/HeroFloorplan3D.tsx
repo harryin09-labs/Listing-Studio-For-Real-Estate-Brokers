@@ -30,6 +30,7 @@ export default function HeroFloorplan3D({ completedStations }: HeroFloorplan3DPr
   }, [completedStations]);
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 680px)').matches) return;
     const container = mountRef.current;
     if (!container) return;
 
@@ -68,7 +69,7 @@ export default function HeroFloorplan3D({ completedStations }: HeroFloorplan3DPr
     const height = Math.max(1, container.clientHeight);
 
     renderer.setSize(width, height);
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;

@@ -20,14 +20,14 @@ export default function Station1Facts({ facts, onChange, isDone, onComplete }: S
   };
 
   const inputClass =
-    'w-full rounded-xl border border-[#2A5458] bg-[#071A1C] px-3.5 py-2.5 text-sm text-[#F5EFE3] placeholder-[#BFD3CF]/45 transition-colors focus:border-[#D4AF6A] focus:outline-none';
-  const labelClass = 'mb-1.5 block text-xs font-medium text-[#BFD3CF]';
+    'w-full rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)] px-3.5 py-2.5 text-sm text-[var(--text-ivory)] placeholder-[var(--text-soft)]/45 transition-colors focus:border-[var(--accent-brass)] focus:outline-none';
+  const labelClass = 'mb-1.5 block text-xs font-medium text-[var(--text-soft)]';
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2A5458]/80 bg-[#071A1C]/70 px-4 py-3 text-xs text-[#BFD3CF]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-teal)]/80 bg-[var(--bg-base)]/70 px-4 py-3 text-xs text-[var(--text-soft)]">
         <span>Example values. Replace them with your own home.</span>
-        <div className="inline-flex rounded-lg border border-[#2A5458] bg-[#0F2E2E] p-1">
+        <div className="inline-flex rounded-lg border border-[var(--border-teal)] bg-[var(--bg-panel)] p-1">
           {(['Sale', 'Rent'] as ListingType[]).map((mode) => {
             const active = facts.listingType === mode;
             return (
@@ -38,7 +38,7 @@ export default function Station1Facts({ facts, onChange, isDone, onComplete }: S
                 className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                   active
                     ? 'bg-[#D4AF6A] text-[#071A1C]'
-                    : 'text-[#BFD3CF] hover:text-[#F5EFE3]'
+                    : 'text-[var(--text-soft)] hover:text-[var(--text-ivory)]'
                 }`}
               >
                 {mode}
@@ -232,8 +232,8 @@ export default function Station1Facts({ facts, onChange, isDone, onComplete }: S
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#2A5458]/60 pt-4">
-        <p className="text-xs text-[#BFD3CF]">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-teal)]/60 pt-4">
+        <p className="text-xs text-[var(--text-soft)]">
           {facts.contactNumber.trim() === '0000000000'
             ? 'Remember to replace 0000000000 with your real WhatsApp number before posting.'
             : 'Every fact above feeds directly into your reel, price card and copy.'}

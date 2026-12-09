@@ -254,18 +254,18 @@ export default function Station7Download({
         {checklistItems.map((item) => (
           <div
             key={item.label}
-            className="flex items-center gap-3 rounded-xl border border-[#2A5458] bg-[#071A1C]/80 px-4 py-3"
+            className="flex items-center gap-3 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)]/80 px-4 py-3"
           >
             <span
               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
                 item.done
-                  ? 'border-[#D4AF6A] bg-[#D4AF6A] text-[#071A1C]'
-                  : 'border-[#2A5458] bg-[#0F2E2E] text-transparent'
+                  ? 'border-[var(--accent-brass)] bg-[#D4AF6A] text-[#071A1C]'
+                  : 'border-[var(--border-teal)] bg-[var(--bg-panel)] text-transparent'
               }`}
             >
               <Check className="h-3.5 w-3.5 stroke-[3]" />
             </span>
-            <span className={`text-xs font-medium ${item.done ? 'text-[#F5EFE3]' : 'text-[#BFD3CF]'}`}>
+            <span className={`text-xs font-medium ${item.done ? 'text-[var(--text-ivory)]' : 'text-[var(--text-soft)]'}`}>
               {item.label}
             </span>
           </div>
@@ -285,15 +285,15 @@ export default function Station7Download({
         </button>
 
         {!exportedReel && (
-          <span className="text-xs text-[#BFD3CF]">
+          <span className="text-xs text-[var(--text-soft)]">
             Tip: Export your reel in Station 6 first if you want the video inside the zip too.
           </span>
         )}
       </div>
 
       {/* Separate Individual Download Buttons */}
-      <div className="rounded-2xl border border-[#2A5458] bg-[#071A1C]/75 p-4">
-        <p className="mb-3 text-xs font-medium text-[#BFD3CF]">Or download individual files</p>
+      <div className="rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)]/75 p-4">
+        <p className="mb-3 text-xs font-medium text-[var(--text-soft)]">Or download individual files</p>
         <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
@@ -303,9 +303,9 @@ export default function Station7Download({
               playClickTick();
               triggerBlobDownload(exportedReel.blob, `listing-walkthrough-reel.${exportedReel.extension}`);
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#2A5458] bg-[#0F2E2E] px-3.5 py-2 text-xs font-medium text-[#F5EFE3] transition-colors hover:border-[#D4AF6A] disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-panel)] px-3.5 py-2 text-xs font-medium text-[var(--text-ivory)] transition-colors hover:border-[var(--accent-brass)] disabled:opacity-40 cursor-pointer"
           >
-            <Film className="h-3.5 w-3.5 text-[#D4AF6A]" />
+            <Film className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
             <span>Reel video</span>
           </button>
 
@@ -321,9 +321,9 @@ export default function Station7Download({
                 setDownloadError('Could not download the price card PNG.');
               }
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#2A5458] bg-[#0F2E2E] px-3.5 py-2 text-xs font-medium text-[#F5EFE3] transition-colors hover:border-[#D4AF6A] disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-panel)] px-3.5 py-2 text-xs font-medium text-[var(--text-ivory)] transition-colors hover:border-[var(--accent-brass)] disabled:opacity-40 cursor-pointer"
           >
-            <Download className="h-3.5 w-3.5 text-[#D4AF6A]" />
+            <Download className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
             <span>Price card PNG</span>
           </button>
 
@@ -335,9 +335,9 @@ export default function Station7Download({
               const blob = new Blob([buildCopyAndFaqText()], { type: 'text/plain;charset=utf-8' });
               triggerBlobDownload(blob, 'listing-copy-faq-and-script.txt');
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#2A5458] bg-[#0F2E2E] px-3.5 py-2 text-xs font-medium text-[#F5EFE3] transition-colors hover:border-[#D4AF6A] disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-panel)] px-3.5 py-2 text-xs font-medium text-[var(--text-ivory)] transition-colors hover:border-[var(--accent-brass)] disabled:opacity-40 cursor-pointer"
           >
-            <FileText className="h-3.5 w-3.5 text-[#D4AF6A]" />
+            <FileText className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
             <span>Copy, FAQ and script (.txt)</span>
           </button>
 
@@ -349,9 +349,9 @@ export default function Station7Download({
               playClickTick();
               triggerBlobDownload(voiceState.audioBlob, voiceState.fileName || 'voice-audio.webm');
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#2A5458] bg-[#0F2E2E] px-3.5 py-2 text-xs font-medium text-[#F5EFE3] transition-colors hover:border-[#D4AF6A] disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-panel)] px-3.5 py-2 text-xs font-medium text-[var(--text-ivory)] transition-colors hover:border-[var(--accent-brass)] disabled:opacity-40 cursor-pointer"
           >
-            <Mic className="h-3.5 w-3.5 text-[#D4AF6A]" />
+            <Mic className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
             <span>Voice audio</span>
           </button>
 
@@ -359,36 +359,36 @@ export default function Station7Download({
             type="button"
             disabled={reelPhotos.length === 0}
             onClick={() => void handleDownloadPhotosSeparate()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#2A5458] bg-[#0F2E2E] px-3.5 py-2 text-xs font-medium text-[#F5EFE3] transition-colors hover:border-[#D4AF6A] disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-teal)] bg-[var(--bg-panel)] px-3.5 py-2 text-xs font-medium text-[var(--text-ivory)] transition-colors hover:border-[var(--accent-brass)] disabled:opacity-40 cursor-pointer"
           >
-            <ImageIcon className="h-3.5 w-3.5 text-[#D4AF6A]" />
+            <ImageIcon className="h-3.5 w-3.5 text-[var(--accent-brass)]" />
             <span>Light fixed reel photos ({reelPhotos.length})</span>
           </button>
         </div>
       </div>
 
       {downloadNote && (
-        <div className="rounded-xl border border-[#2A5458] bg-[#071A1C]/80 px-4 py-2.5 text-xs text-[#9CD3B0]">
+        <div className="rounded-xl border border-[var(--border-teal)] bg-[var(--bg-base)]/80 px-4 py-2.5 text-xs text-[var(--signal-good)]">
           {downloadNote}
         </div>
       )}
 
       {downloadError && (
-        <div className="rounded-xl border border-[#D4AF6A]/65 bg-[#D4AF6A]/10 px-4 py-2.5 text-xs font-medium text-[#F5EFE3]">
+        <div className="rounded-xl border border-[var(--accent-brass)]/65 bg-[#D4AF6A]/10 px-4 py-2.5 text-xs font-medium text-[var(--text-ivory)]">
           {downloadError}
         </div>
       )}
 
       {/* Six Checks Before Posting */}
-      <div className="rounded-2xl border border-[#2A5458] bg-[#071A1C]/80 p-5">
-        <h4 className="font-display mb-3 text-sm font-semibold text-[#F5EFE3]">
+      <div className="rounded-2xl border border-[var(--border-teal)] bg-[var(--bg-base)]/80 p-5">
+        <h4 className="font-display mb-3 text-sm font-semibold text-[var(--text-ivory)]">
           Six checks before posting
         </h4>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {PRE_POST_CHECKS.map((label, idx) => (
             <label
               key={label}
-              className="flex items-center gap-3 rounded-xl border border-[#2A5458]/60 bg-[#0F2E2E]/65 px-3.5 py-2.5 text-xs text-[#F5EFE3] cursor-pointer hover:border-[#D4AF6A]/50"
+              className="flex items-center gap-3 rounded-xl border border-[var(--border-teal)]/60 bg-[var(--bg-panel)]/65 px-3.5 py-2.5 text-xs text-[var(--text-ivory)] cursor-pointer hover:border-[var(--accent-brass)]/50"
             >
               <input
                 type="checkbox"
@@ -399,7 +399,7 @@ export default function Station7Download({
                 }}
                 className="h-4 w-4 accent-[#D4AF6A] cursor-pointer"
               />
-              <span className={checkedBoxes[idx] ? 'text-[#D4AF6A]' : 'text-[#BFD3CF]'}>{label}</span>
+              <span className={checkedBoxes[idx] ? 'text-[var(--accent-brass)]' : 'text-[var(--text-soft)]'}>{label}</span>
             </label>
           ))}
         </div>

@@ -127,7 +127,7 @@ export const STATIONS: StationMeta[] = [
     number: 1,
     shortTitle: 'Home facts',
     title: 'Your home facts',
-    subtitle: 'The only source of truth. Google AI Studio may use nothing else.',
+    subtitle: 'Enter verified facts to use as the source for copy and graphics.',
     elementId: 'station-1',
   },
   {
@@ -139,9 +139,9 @@ export const STATIONS: StationMeta[] = [
   },
   {
     number: 3,
-    shortTitle: 'Google AI Studio writes the kit',
-    title: 'Google AI Studio writes the kit',
-    subtitle: 'Fact checked reel plan, portal copy, Instagram, WhatsApp and 8 FAQs.',
+    shortTitle: 'Listing kit',
+    title: 'Listing kit',
+    subtitle: 'Draft a reel plan, FAQs and copy for portals, Instagram and WhatsApp.',
     elementId: 'station-3',
   },
   {
@@ -162,7 +162,7 @@ export const STATIONS: StationMeta[] = [
     number: 6,
     shortTitle: 'Reel studio',
     title: 'Reel studio',
-    subtitle: 'Preview, tweak every page, add music, and export your 30 second reel.',
+    subtitle: 'Preview scenes, adjust timing, add music and export a vertical reel.',
     elementId: 'station-6',
   },
   {
