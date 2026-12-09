@@ -1,6 +1,6 @@
 # Listing Studio — December 2026 Canvas upgrade preview
 
-**Status:** Maintainer-supplied prototype screenshots reviewed on 9 December 2026. Source integration into the released React/TypeScript application is pending.
+**Status:** Maintainer-supplied prototype screenshots reviewed on 9 December 2026. Standalone source committed at `canvas-edition/listing_studio.html`. Integration into the released React/TypeScript application is pending.
 
 ## Outcome
 
@@ -48,6 +48,13 @@ Image files are pending upload. Review contact details and permission to publish
 
 ## Integration gate
 
-Obtain the latest executable Canvas source (not the original prompt guide). Compare with the current React implementation, port or package only verified functionality, preserve existing tests and API security, use approved/redacted screenshots, and run build, lint, regression and browser acceptance checks before merging or issuing a new release.
+Executable Canvas source received; the GitHub blob matches the original upload except for a trailing newline. Node.js inline JavaScript syntax check passed; seven station sections confirmed. Chromium navigation to both file:// and localhost was blocked by ERR_BLOCKED_BY_ADMINISTRATOR in the review environment. Browser acceptance has not passed. Compare with the current React implementation, port or package only verified functionality, preserve existing tests and API security, use approved/redacted screenshots, and run build, lint, regression and browser acceptance checks before merging or issuing a new release.
+
+## Release-blocking source review findings (9 December 2026)
+
+- The stale-voice and stale-reel navigation buttons call `clearStaleTarget` before regeneration or re-export. Navigation alone must not clear freshness flags. Regression test required before release.
+- `validateKitStructure` currently checks only a subset of required structure; invalid page objects and field types require negative acceptance tests.
+- Standalone Gemini API key is empty; do not embed secrets in public client code. Live provider acceptance remains unverified.
+- Original screenshots still require binary upload and public-use review (contact information and third-party watermarks).
 
 No new release is claimed by this documentation update.
