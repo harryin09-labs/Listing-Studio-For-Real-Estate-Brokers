@@ -7,7 +7,7 @@
 
 A marketing workspace for real estate brokers, agents and property marketing teams.
 
-**v1.0.0-beta.1 — verified local/template workflow. Gemini integration is experimental and live inference remains unverified (HTTP 503). No API key is required for the local demo.**
+**Smart Broker Workspace Edition ? v1.1.0-beta.1**
 
 [![CI](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/actions/workflows/ci.yml/badge.svg)](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/actions/workflows/ci.yml)
 [![React](https://img.shields.io/badge/React-19-133A3D?logo=react&logoColor=F5EFE3)](#technology)
@@ -31,19 +31,7 @@ A marketing workspace for real estate brokers, agents and property marketing tea
 
 ## Potential value
 
-**Illustrative estimate. This could save 70 minutes per listing and approximately 5 hours 50 minutes per week at five listings.**
-
-| Metric | Example scenario |
-| --- | ---: |
-| Manual preparation vs. Listing Studio | 90 min vs. 20 min per listing |
-| Time saved per working day | 70 min at one listing per day |
-| Time saved per week | 5 hr 50 min at five listings |
-| Production time reduction | 77.8% |
-| Potential throughput | 4.5× per production hour, assuming the same effort per listing |
-| Manual steps consolidated | 5 of 6 assumed tool transfers avoided if the six production jobs used six separate tools |
-| Potential labor value | 1.17 × hourly labor cost per listing, before any provider or hosting costs |
-
-This scenario assumes verified facts and photos are ready, one approval pass, and comparable finished copy, graphics and reel. It excludes photography, revisions and publishing. The six jobs are photo prep, copywriting, graphics, narration, video and packaging. The transfer estimate models tool handoffs and does not count individual clicks. No customer time or cost benchmark has been collected.
+**Hypothetical estimate.** If one listing takes 90 minutes across separate tools and 20 minutes in Listing Studio, the difference is 70 minutes per listing, or 5 hours 50 minutes for five listings. This scenario assumes the facts and photographs are ready and includes one editorial approval pass. Customer time savings have yet to be measured.
 
 ## Use cases
 
@@ -99,19 +87,22 @@ Run the app and select **Load demo** to try a fictional apartment without a Gemi
 
 [Short walkthrough demo](docs/assets/studio-demo.gif) · [Sample price card](docs/samples/price-card.png) · [Sample copy and script](docs/samples/listing-kit-copy-and-script.txt) · [Example kit ZIP](docs/samples/example-listing-kit.zip)
 
-## December 2026 — upgraded Canvas prototype
+## Smart Broker Workspace
 
-The upgraded Gemini Canvas prototype (screenshots supplied by the maintainer on 9 December 2026) extends the seven-station workflow with the following visible features. These are **prototype observations, not claims that the released React application contains the same implementation**.
-
-| Upgrade | Observed capability |
+| Edition | Workflow |
 | --- | --- |
-| Broker branding | Collapsible brand profile, branding toggle and profile editor entry point. |
-| Listing workspace | New Listing, My Listings, Save Now, More Actions and a last-saved indicator. |
-| Smart validation | Readiness score, critical issues, warnings, recommendations, passed checks and review/report controls. |
-| Asset freshness | Contact-change warning and targeted price card refresh. |
-| Export quality control | Draft ZIP output, optional validation report, automatic checks and manual broker sign-off. |
+| **Canvas edition** | A standalone HTML workspace for broker branding, multiple listings, local storage, project backups, readiness scoring, and pre-sharing checks. Run `python -m http.server 8765` from the repository root and open `http://localhost:8765/canvas-edition/listing_studio.html`. |
+| **React / TypeScript edition** | The Vite application and Express server provide the existing listing workflow. Follow [React quick start](#quick-start) for the local template and experimental server-side Gemini integration. |
 
-See [Canvas upgrade preview and acceptance notes](docs/canvas-upgrade-preview.md) for evidence boundaries, screenshot inventory and remaining integration checks. The uploaded standalone implementation is now available at [Canvas edition](canvas-edition/listing_studio.html) (download and open in Chrome, or serve locally). It is a separate preview, not a replacement for the released React application. JavaScript syntax check passed on the uploaded file; browser acceptance remains pending. The standalone source has an empty API key and direct Gemini requests; do not embed a secret in public client code. Local template mode is the intended no-key workflow.
+Brokers can reuse their contact identity, logo and brand settings across price cards and reels, then resume each property from My Listings. The Validation Center flags incomplete facts, conflicting prices, missing photos and outdated assets. Draft exports remain available for review. Ready to Share requires the applicable manual confirmations and a clear critical-issue check.
+
+![Canvas workspace with broker branding, My Listings and the readiness score](docs/assets/canvas-edition/01-workspace-validation.webp)
+
+| Branded price card | Reel Studio |
+| --- | --- |
+| ![Canvas price card and export controls](docs/assets/canvas-edition/07-price-card.webp) | ![Canvas reel preview, timeline and scene editor](docs/assets/canvas-edition/09-reel-editor.webp) |
+
+[See the full Canvas screenshot gallery](docs/canvas-edition-showcase.md) ? [Read the prerelease notes](docs/releases/v1.1.0-beta.1.md)
 
 ## Technology
 
@@ -175,6 +166,6 @@ The production server serves the built frontend and API on loopback by default. 
 
 ## Project status and contributions
 
-The v1.0.0-beta.1 prerelease focuses on the local broker workflow. Hosted access controls and broader browser verification are follow-up work. See the [release evidence](docs/release-checklist.md) and [beta release notes](docs/releases/v1.0.0.md). The project is licensed under the [MIT License](LICENSE), with copyright held by Harpreet Singh Lab (HSL). Third-party dependencies retain their own licenses.
+See the [release checks](docs/release-checklist.md) and [v1.0.0-beta.1 release notes](docs/releases/v1.0.0.md) for the earlier React release. The project is licensed under the [MIT License](LICENSE), with copyright held by Harpreet Singh Lab (HSL). Third-party dependencies retain their own licenses.
 
 Built by [Harpreet Singh Lab](https://github.com/harryin09-labs). If you try the demo, [open an issue](https://github.com/harryin09-labs/Listing-Studio-For-Real-Estate-Brokers/issues/new) with the browser and station you tested, star the repository, or share the walkthrough with a broker. [Launch kit](docs/marketing/launch-kit.md)

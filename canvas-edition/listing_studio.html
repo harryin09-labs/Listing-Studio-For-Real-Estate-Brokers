@@ -3006,24 +3006,49 @@
         return res;
       }
 
-      function validateKitStructure(kitObj) {
+      function isRecord(value) {
+        return value !== null && typeof value === 'object' && !Array.isArray(value);
+      }
+
+      function validateKitStructure(kit, photoCount = getOrderedReelPhotos().length) {
+        if (!isRecord(kit)) return ['Kit JSON must be an object.'];
         const errors = [];
-        if (!kitObj || typeof kitObj !== 'object') {
-          errors.push('Kit JSON must be a valid JSON object.');
-          return errors;
-        }
-        if (!Array.isArray(kitObj.reel) || kitObj.reel.length === 0) {
-          errors.push('Missing or empty "reel" array.');
-        }
-        if (!kitObj.listing || typeof kitObj.listing !== 'object') {
-          errors.push('Missing "listing" copy object.');
-        }
-        if (!Array.isArray(kitObj.faq)) {
-          errors.push('Missing "faq" array.');
-        }
-        if (!kitObj.price_card || typeof kitObj.price_card !== 'object') {
-          errors.push('Missing "price_card" object.');
-        }
+        const strings = (obj, fields, path) => {
+          if (!isRecord(obj)) {
+            errors.push(path + ' must be an object.');
+            return;
+          }
+          fields.forEach(field => {
+            if (typeof obj[field] !== 'string') errors.push(path + '.' + field + ' must be text.');
+          });
+        };
+        const entries = (value, path, check) => {
+          if (!Array.isArray(value)) errors.push(path + ' must be an array.');
+          else value.forEach((item, index) => check(item, path + '[' + index + ']'));
+        };
+        const textItem = (item, path) => {
+          if (typeof item !== 'string') errors.push(path + ' must be text.');
+        };
+        strings(kit, ['title', 'style', 'music', 'voice_script'], 'kit');
+        strings(kit.listing, ['portal', 'instagram', 'whatsapp'], 'listing');
+        strings(kit.price_card, ['tag', 'price', 'line', 'cta'], 'price_card');
+        entries(kit.price_card?.facts, 'price_card.facts', textItem);
+        entries(kit.faq, 'faq', (item, path) => strings(item, ['q', 'a'], path));
+        entries(kit.fact_check, 'fact_check', (item, path) => strings(item, ['claim', 'source'], path));
+        entries(kit.removed, 'removed', textItem);
+        if (Array.isArray(kit.reel) && !kit.reel.length) errors.push('reel must contain a page.');
+        entries(kit.reel, 'reel', (page, path) => {
+          strings(page, ['label', 'on_screen', 'voice', 'motion'], path);
+          if (!isRecord(page)) return;
+          if (!Number.isInteger(page.page) || page.page <= 0) errors.push(path + '.page must be a positive integer.');
+          if (!Number.isInteger(page.photo) || page.photo < 0 || page.photo > photoCount) {
+            errors.push(path + '.photo must be 0 (price card) or a selected photo number.');
+          }
+          if (!Number.isFinite(page.seconds) || page.seconds <= 0) errors.push(path + '.seconds must be positive and finite.');
+          if (!Array.from(document.getElementById('peMotionSelect').options).some(option => option.value === page.motion)) {
+            errors.push(path + '.motion is unsupported.');
+          }
+        });
         return errors;
       }
 
@@ -3033,6 +3058,11 @@
         { regex: /\b(government[\s-]approved|rera[\s-]approved)\b/i, label: 'Unverified statutory approval claim' },
         { regex: /\b(lowest\s+price\s+in|best\s+investment\s+opportunity|assured\s+possession)\b/i, label: 'Absolute market or assured possession claim' }
       ];
+
+      function getApplicableManualChecks() {
+        return Array.from(document.querySelectorAll('.six-checks-list input[data-manual-check]'))
+          .filter(box => box.dataset.manualCheck !== 'aiVoiceLabelled' || state.voice.isAiVoice);
+      }
 
       function validateListing(appState) {
         readFactsFromForm();
@@ -3759,7 +3789,7 @@
         }
 
         const sf = appState.workspace.staleFlags;
-        if (sf.priceCard || sf.kit || sf.voice || sf.reel) {
+        if (sf.priceCard || sf.kit || (sf.voice && appState.voice.mode !== 'none') || sf.reel) {
           addIssue({
             id: 'workspace_stale_assets',
             severity: 'critical',
@@ -3778,7 +3808,7 @@
         // ---------------------------------------------------------------------
         let catFPts = 0;
         const catFMax = 10;
-        const manualBoxes = Array.from(document.querySelectorAll('.six-checks-list input[data-manual-check]'));
+        const manualBoxes = getApplicableManualChecks();
         const checkedManualCount = manualBoxes.filter(cb => cb.checked).length;
         catFPts = Math.round((checkedManualCount / Math.max(1, manualBoxes.length)) * 10 * 10) / 10;
 
@@ -3791,11 +3821,11 @@
             affectedAsset: 'Checklist',
             title: `Complete manual pre-sharing confirmations (${checkedManualCount}/${manualBoxes.length})`,
             explanation: 'Explicitly confirm owner approval, fact accuracy, and phone playback in Station 7.',
-            correction: 'Review and tick all 6 manual confirmations in Station 7 before sharing.',
+            correction: 'Review and tick all applicable manual confirmations in Station 7 before sharing.',
             rule: 'Broker pre-sharing sign-off'
           });
         } else {
-          addPass('pass_manual_checks', 7, 'All 6 manual pre-sharing confirmations ticked');
+          addPass('pass_manual_checks', 7, 'All applicable manual pre-sharing confirmations ticked');
         }
 
         addUnverified('unverified_ownership', 7, 'Property ownership, market valuation, and legal compliance are not independently verified');
@@ -3817,13 +3847,9 @@
         else if (score >= 40) tierLabel = 'Needs Improvement';
 
         let verdict = 'Not Ready';
-        if (criticalIssues.length === 0 && warnings.length === 0 && score >= 80) {
+        if (criticalIssues.length === 0 && score >= 60 && checkedManualCount === manualBoxes.length) {
           verdict = 'Ready to Share';
-        } else if (criticalIssues.length === 0 && score >= 60) {
-          verdict = 'Ready to Share';
-        } else if (criticalIssues.length > 0 && score >= 40) {
-          verdict = 'Needs Attention';
-        } else if (criticalIssues.length === 0) {
+        } else if (score >= 40) {
           verdict = 'Needs Attention';
         }
 
@@ -3850,6 +3876,7 @@
         };
 
         appState.validation.result = result;
+        updateWorkspaceHeaderUI();
         renderValidationSummaryUI(result);
         renderStation7AutomatedChecks(result);
         if (document.getElementById('validationCenterModal')?.classList.contains('open')) {
@@ -3933,7 +3960,7 @@
         });
 
         if (gateBadge) {
-          const allManualDone = Array.from(document.querySelectorAll('.six-checks-list input[data-manual-check]')).every(c => c.checked);
+          const allManualDone = getApplicableManualChecks().every(c => c.checked);
           if (res.verdict === 'Ready to Share' && allManualDone) {
             gateBadge.style.color = 'var(--success)';
             gateBadge.textContent = 'Ready to Share Export';
@@ -4321,6 +4348,7 @@
 
       function getEffectiveListingContact() {
         const current = (state.facts.contact || '').trim();
+        if (state.contactManuallyOverridden) return current || '0000000000';
         if (current && current !== '0000000000') return current;
         const brokerPhone = getPrimaryBrokerPhone();
         if (brokerPhone) return brokerPhone;
@@ -4383,7 +4411,7 @@
 
         if (brokerPhone) {
           btnUseSaved.style.display = 'inline';
-          if (forceOverwrite || (!state.contactManuallyOverridden && (!inputEl.value.trim() || inputEl.value.trim() === '0000000000'))) {
+          if (forceOverwrite || !state.contactManuallyOverridden) {
             inputEl.value = brokerPhone;
             state.facts.contact = brokerPhone;
             state.contactManuallyOverridden = false;
@@ -4757,6 +4785,7 @@
       }
 
       function onBrandingChanged() {
+        state.workspace.brandVersion = (state.workspace.brandVersion || 0) + 1;
         readBrandFormToState();
         updateBrokerBrandUI();
         syncBrokerContactToStation1(false);
@@ -4765,6 +4794,7 @@
         }
         renderPriceCard();
         renderReelFrame();
+        scheduleAutoSave(false);
         scheduleValidation(false);
       }
 
@@ -5226,6 +5256,7 @@
         msg.textContent = 'Facts saved. Proceed to Station 2 to add photos.';
         document.getElementById('status-1').textContent = 'Ready';
         markStationDone(1, true);
+        scheduleAutoSave(false);
       });
 
       // =========================================================================
@@ -5934,9 +5965,8 @@ fact_check: every number or feature used, with the fact line it came from.`;
           cleaned = cleaned.slice(firstBrace, lastBrace + 1);
         }
         const parsed = JSON.parse(cleaned);
-        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.reel) || !parsed.listing) {
-          throw new Error('JSON did not match expected kit structure.');
-        }
+        const errors = validateKitStructure(parsed);
+        if (errors.length) throw new Error(errors.join(' '));
         return sanitizeDeep(parsed);
       }
 
@@ -6073,7 +6103,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
         const clean = cleanDashes(rawCta || '');
         const bf = getEnabledBrokerFields();
         const brokerPhone = getPrimaryBrokerPhone();
-        if (bf && brokerPhone && clean.includes('0000000000')) {
+        if (bf && brokerPhone && !state.contactManuallyOverridden && clean.includes('0000000000')) {
           return clean.replace('0000000000', brokerPhone);
         }
         return clean;
@@ -6194,7 +6224,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
         const f = state.facts;
         const effectiveContact = getEffectiveListingContact();
         const ordered = getOrderedReelPhotos();
-        const photoCount = ordered.length || 3;
+        const photoCount = ordered.length;
         const motions = ['push-in', 'pan-right', 'pull-out', 'rise', 'pan-left', 'push-in', 'pan-right', 'pull-out'];
 
         const tagText = f.listingType === 'Rent' ? 'For rent' : 'For sale';
@@ -6406,14 +6436,11 @@ fact_check: every number or feature used, with the fact line it came from.`;
         const msg = document.getElementById('msg-3');
         try {
           const parsed = sanitizeDeep(JSON.parse(ta.value));
-          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.reel)) {
-            throw new Error('Invalid kit structure');
-          }
+          const errors = validateKitStructure(parsed);
+          if (errors.length) throw new Error(errors.join(' '));
           state.kit = parsed;
-          if (validateKitStructure(parsed).length === 0) {
-            state.lastValidKit = JSON.parse(JSON.stringify(parsed));
-            document.getElementById('btnRestoreLastValidKit').style.display = 'none';
-          }
+          state.lastValidKit = JSON.parse(JSON.stringify(parsed));
+          document.getElementById('btnRestoreLastValidKit').style.display = 'none';
           if (['teal', 'ivory', 'dusk'].includes(parsed.style)) {
             state.reel.look = parsed.style;
             document.getElementById('reelLookSelect').value = parsed.style;
@@ -6449,7 +6476,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
             document.getElementById('btnRestoreLastValidKit').style.display = 'inline-flex';
           }
           msg.classList.add('error');
-          msg.textContent = 'JSON syntax error: fix brackets or quotes, or click Restore Last Valid Kit.';
+          msg.textContent = 'Kit JSON rejected. ' + err.message;
         }
       });
 
@@ -7085,38 +7112,48 @@ fact_check: every number or feature used, with the fact line it came from.`;
         renderReelFrame();
       }
 
-      function applyLoadedVoiceBlob(blob, ext, markAsAi) {
+      async function applyLoadedVoiceBlob(blob, ext, markAsAi, savedAssetId = null, revision = state.workspace.editVersion) {
+        const listingId = state.workspace.listingId;
+        let duration;
+        try {
+          const decoder = new OfflineAudioContext(1, 1, 44100);
+          duration = (await decoder.decodeAudioData(await blob.arrayBuffer())).duration;
+        } catch (error) {
+          return false;
+        }
+        if (!Number.isFinite(duration) || duration <= 0 || state.workspace.listingId !== listingId ||
+            (!savedAssetId && state.workspace.editVersion !== revision)) return false;
+        const url = URL.createObjectURL(blob);
+        const player = document.getElementById('voiceAudioPlayer');
         if (state.voice.audioUrl) {
           URL.revokeObjectURL(state.voice.audioUrl);
         }
-        const url = URL.createObjectURL(blob);
         state.voice.audioBlob = blob;
         state.voice.audioUrl = url;
         state.voice.audioExt = ext || 'wav';
-        state.voice.assetId = null;
-        state.voice.persistedInDb = false;
+        state.voice.assetId = savedAssetId;
+        state.voice.persistedInDb = Boolean(savedAssetId);
+        state.voice.duration = duration;
 
         const chk = document.getElementById('chkIsAiVoice');
         chk.checked = Boolean(markAsAi);
         state.voice.isAiVoice = Boolean(markAsAi);
 
         const playerWrap = document.getElementById('voicePlayerContainer');
-        const player = document.getElementById('voiceAudioPlayer');
         playerWrap.style.display = 'block';
         player.src = url;
-        player.onloadedmetadata = () => {
-          if (isFinite(player.duration) && player.duration > 0) {
-            state.voice.duration = player.duration;
-            syncReelPageDurationsToVoice(player.duration);
-          }
-        };
-
-        renderKitTabs();
-        renderReelFrame();
-        clearStaleTarget('voice');
-        document.getElementById('status-5').textContent = 'Voice ready';
-        markStationDone(5, true);
-        scheduleAutoSave(true);
+        if (!savedAssetId) {
+          syncReelPageDurationsToVoice(duration);
+          clearStaleTarget('voice');
+          document.getElementById('status-5').textContent = 'Voice ready';
+          markStationDone(5, true);
+          state.workspace.replacingVoice = true;
+          scheduleAutoSave(true);
+          state.workspace.replacingVoice = false;
+        } else {
+          document.getElementById('status-5').textContent = 'Saved voice loaded';
+        }
+        return true;
       }
 
       function base64PcmToWavBlob(base64Pcm, sampleRate) {
@@ -7153,6 +7190,8 @@ fact_check: every number or feature used, with the fact line it came from.`;
       }
 
       async function generateGeminiAiVoice() {
+        const revision = state.workspace.editVersion;
+        const listingId = state.workspace.listingId;
         const msgEl = document.getElementById('msg-5');
         const btnMake = document.getElementById('btnMakeAiVoice');
         const btnRetry = document.getElementById('btnTryAnotherVoice');
@@ -7206,7 +7245,9 @@ fact_check: every number or feature used, with the fact line it came from.`;
           const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
 
           const wavBlob = base64PcmToWavBlob(inlineData.data, sampleRate);
-          applyLoadedVoiceBlob(wavBlob, 'wav', true);
+          if (state.workspace.listingId !== listingId || !await applyLoadedVoiceBlob(wavBlob, 'wav', true, null, revision)) {
+            throw new Error('The audio could not be verified for this listing.');
+          }
 
           btnRetry.style.display = 'inline-flex';
           msgEl.classList.remove('error');
@@ -7252,12 +7293,16 @@ fact_check: every number or feature used, with the fact line it came from.`;
             if (e.data && e.data.size > 0) recChunks.push(e.data);
           };
 
-          activeMediaRecorder.onstop = () => {
+          const listingId = state.workspace.listingId;
+          const revision = state.workspace.editVersion;
+          activeMediaRecorder.onstop = async () => {
             const mime = activeMediaRecorder.mimeType || 'audio/webm';
             const blob = new Blob(recChunks, { type: mime });
-            applyLoadedVoiceBlob(blob, 'webm', false);
-            msgEl.classList.remove('error');
-            msgEl.textContent = 'Recording saved and synced to reel.';
+            const accepted = state.workspace.listingId === listingId &&
+              await applyLoadedVoiceBlob(blob, mime.includes('mp4') ? 'm4a' : 'webm', false, null, revision);
+            msgEl.classList.toggle('error', !accepted);
+            msgEl.textContent = accepted ? 'Recording saved and synced to reel.' : 'Recording could not be verified.';
+
             if (activeMicStream) {
               activeMicStream.getTracks().forEach(t => t.stop());
               activeMicStream = null;
@@ -7294,15 +7339,18 @@ fact_check: every number or feature used, with the fact line it came from.`;
       });
 
       // Upload Audio
-      document.getElementById('voiceUploadInput').addEventListener('change', e => {
+      document.getElementById('voiceUploadInput').addEventListener('change', async e => {
         const file = e.target.files?.[0];
         const msgEl = document.getElementById('msg-5');
         if (!file) return;
         const extMatch = file.name.match(/\.([a-z0-9]+)$/i);
         const ext = extMatch ? extMatch[1].toLowerCase() : 'wav';
-        applyLoadedVoiceBlob(file, ext, document.getElementById('chkIsAiVoice').checked);
-        msgEl.classList.remove('error');
-        msgEl.textContent = `Uploaded "${file.name}" and synced page durations.`;
+        const input = e.target;
+        input.value = '';
+        const accepted = await applyLoadedVoiceBlob(file, ext, document.getElementById('chkIsAiVoice').checked);
+        msgEl.classList.toggle('error', !accepted);
+        msgEl.textContent = accepted ? `Uploaded "${file.name}" and synced page durations.`
+          : 'Audio could not be verified for the current listing.';
       });
 
       // =========================================================================
@@ -7521,11 +7569,12 @@ fact_check: every number or feature used, with the fact line it came from.`;
           const afterHeadlineY = drawWrappedLeftText(ctx, pageObj.on_screen || '', 56, pY + 132, w - 120, 78, 3);
 
           const rawPrice = cleanDashes(document.getElementById('pcPriceInput').value || state.facts.price || '₹1.35 crore');
-          const countT = easeOutCubic(Math.min(1, localTime / 1.3));
+          const countDuration = Math.min(1.3, Math.max(0.25, pageObj.seconds * 0.65));
+          const countT = easeOutCubic(Math.min(1, localTime / countDuration));
           let displayedPrice = rawPrice;
-          const numMatch = rawPrice.match(/([0-9]+(?:\.[0-9]+)?)/);
+          const numMatch = rawPrice.match(/([0-9][0-9,]*(?:\.[0-9]+)?)/);
           if (numMatch && countT < 0.999) {
-            const targetVal = parseFloat(numMatch[1]);
+            const targetVal = Number(numMatch[1].replace(/,/g, ''));
             const decimals = (numMatch[1].split('.')[1] || '').length;
             const curVal = (targetVal * countT).toFixed(decimals);
             displayedPrice = rawPrice.replace(numMatch[1], curVal);
@@ -8068,6 +8117,8 @@ fact_check: every number or feature used, with the fact line it came from.`;
         const videoEl = document.getElementById('exportedReelVideo');
 
         if (state.reel.isExporting) return;
+        const listingId = state.workspace.listingId;
+        const revision = state.workspace.editVersion;
         const pages = getReelPages();
         if (!pages.length) {
           msgEl.classList.add('error');
@@ -8084,6 +8135,10 @@ fact_check: every number or feature used, with the fact line it came from.`;
         msgEl.classList.remove('error');
         msgEl.textContent = 'Keep this tab on screen while it records';
 
+        let videoStream;
+        let exportAudioCtx;
+        let recorder;
+        let frameRequest;
         try {
           if (document.fonts && document.fonts.ready) {
             await document.fonts.ready;
@@ -8095,11 +8150,10 @@ fact_check: every number or feature used, with the fact line it came from.`;
           const exportCtx = exportCanvas.getContext('2d');
           renderReelFrameToContext(exportCtx, 0, 1080, 1920);
 
-          const videoStream = exportCanvas.captureStream(30);
+          videoStream = exportCanvas.captureStream(30);
           const combinedStream = new MediaStream();
           videoStream.getVideoTracks().forEach(t => combinedStream.addTrack(t));
 
-          let exportAudioCtx = null;
           let voiceSourceNode = null;
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
 
@@ -8119,7 +8173,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
                 voiceSourceNode.connect(destNode);
                 voiceSourceNode.start(exportAudioCtx.currentTime);
               } catch (voiceErr) {
-                // Continue export even if voice audio decode fails
+                throw new Error('The selected voice audio could not be decoded.');
               }
             }
           }
@@ -8136,7 +8190,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
             chosenMime = preferredTypes.find(t => MediaRecorder.isTypeSupported(t)) || '';
           }
 
-          const recorder = chosenMime
+          recorder = chosenMime
             ? new MediaRecorder(combinedStream, { mimeType: chosenMime, videoBitsPerSecond: 6000000 })
             : new MediaRecorder(combinedStream);
 
@@ -8167,18 +8221,14 @@ fact_check: every number or feature used, with the fact line it came from.`;
                 if (recorder.state !== 'inactive') recorder.stop();
                 return;
               }
-              requestAnimationFrame(drawExportStep);
+              frameRequest = requestAnimationFrame(drawExportStep);
             };
-            requestAnimationFrame(drawExportStep);
+            frameRequest = requestAnimationFrame(drawExportStep);
           });
 
-          if (voiceSourceNode) {
-            try { voiceSourceNode.stop(); } catch (e) {}
+          if (!recordedBlob.size || state.workspace.listingId !== listingId || state.workspace.editVersion !== revision) {
+            throw new Error('No video was recorded for the current listing revision');
           }
-          if (exportAudioCtx) {
-            try { await exportAudioCtx.close(); } catch (e) {}
-          }
-
           if (state.reel.exportedUrl) URL.revokeObjectURL(state.reel.exportedUrl);
           state.reel.exportedBlob = recordedBlob;
           state.reel.exportedExt = recordedBlob.type.includes('mp4') ? 'mp4' : 'webm';
@@ -8192,10 +8242,15 @@ fact_check: every number or feature used, with the fact line it came from.`;
           document.getElementById('status-6').textContent = 'Reel exported';
           clearStaleTarget('reel');
           markStationDone(6, true);
+          scheduleAutoSave(false);
         } catch (err) {
           msgEl.classList.add('error');
           msgEl.textContent = `Reel export failed: ${err.message}. Keep this tab active and try again.`;
         } finally {
+          cancelAnimationFrame(frameRequest);
+          if (recorder && recorder.state !== 'inactive') recorder.stop();
+          videoStream?.getTracks().forEach(track => track.stop());
+          if (exportAudioCtx) await exportAudioCtx.close().catch(() => {});
           state.reel.isExporting = false;
           btnExport.disabled = false;
         }
@@ -8491,10 +8546,11 @@ fact_check: every number or feature used, with the fact line it came from.`;
           const zipFilename = valRes.verdict === 'Ready to Share' ? `${slug}.zip` : `${slug}-draft.zip`;
           const ok = triggerDownloadBlob(zipBlob, zipFilename, msgEl);
           if (ok) {
-            msgEl.classList.toggle('error', valRes.criticalIssues.length > 0);
-            msgEl.textContent = valRes.criticalIssues.length > 0
-              ? `Downloaded ${zipFilename} as Draft (${valRes.criticalIssues.length} critical issue(s) remain).`
-              : `Downloaded ${zipFilename} (${zipFiles.length} files, Ready to Share).`;
+            const ready = valRes.verdict === 'Ready to Share';
+            msgEl.classList.toggle('error', !ready);
+            msgEl.textContent = ready
+              ? `Downloaded ${zipFilename} (${zipFiles.length} files, Ready to Share).`
+              : `Downloaded ${zipFilename} as Draft. Review the validation and confirmation checklist before sharing.`;
             document.getElementById('status-7').textContent = valRes.verdict === 'Ready to Share' ? 'Ready to Share' : 'Draft exported';
             markStationDone(7, true);
           }
@@ -8655,17 +8711,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
         ];
         const doneCount = checks.filter(Boolean).length;
         const pct = Math.round((doneCount / 7) * 100);
-        const hasStale = Boolean(
-          state.workspace.staleFlags.priceCard ||
-          state.workspace.staleFlags.kit ||
-          state.workspace.staleFlags.voice ||
-          state.workspace.staleFlags.reel
-        );
-        const contactDigits = (state.facts.contact || '').replace(/\D/g, '');
-        const validContact = contactDigits.length >= 8 && state.facts.contact !== '0000000000';
-        const isMarketingReady = Boolean(
-          checks[0] && checks[1] && checks[2] && validContact && !hasStale && doneCount >= 5
-        );
+        const isMarketingReady = state.validation.result?.verdict === 'Ready to Share';
         return { pct, doneCount, isMarketingReady };
       }
 
@@ -8682,7 +8728,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
         const pill = document.getElementById('wsStatusBadge');
         if (pill) {
           pill.className = 'ws-status-pill' + (ws.status === 'ready' ? ' ready' : (ws.status === 'archived' ? ' archived' : ''));
-          pill.textContent = ws.status === 'ready' ? 'Marketing Ready' : (ws.status === 'archived' ? 'Archived' : 'Draft');
+          pill.textContent = ws.status === 'ready' ? 'Ready to Share' : (ws.status === 'archived' ? 'Archived' : 'Draft');
         }
 
         const compEl = document.getElementById('wsCompletionText');
@@ -8751,28 +8797,42 @@ fact_check: every number or feature used, with the fact line it came from.`;
       }
 
       function evaluateListingDependencies() {
-        const snap = state.workspace.lastSnapshot;
-        const curPrice = state.facts.price;
-        const curContact = state.facts.contact;
-        const curOrderSig = state.reelPhotoIds.join(',');
-        const curVoiceScript = document.getElementById('voiceScriptEditor')?.value || '';
-
-        if (snap.price && curPrice !== snap.price) {
-          markAssetsStale(['priceCard', 'kit', 'reel'], 'Property price changed');
-          snap.price = curPrice;
+        const ws = state.workspace;
+        readFactsFromForm();
+        const next = {
+          facts: JSON.stringify(state.facts),
+          contact: getEffectiveListingContact(),
+          photos: JSON.stringify(getOrderedReelPhotos().map(p => [p.id, p.roomName, p.useFixed])),
+          script: document.getElementById('voiceScriptEditor').value,
+          card: JSON.stringify([state.priceCard, ['Tag', 'Price', 'Line', 'Fact1', 'Fact2', 'Fact3', 'Cta']
+            .map(field => document.getElementById('pc' + field + 'Input').value)]),
+          reel: JSON.stringify([getReelPages(), state.reel.look, state.reel.music, state.reel.watermarkPos,
+            state.reel.watermarkOpacity, state.voice.mode, state.voice.audioUrl, state.voice.isAiVoice,
+            state.workspace.brandVersion])
+        };
+        const previous = ws.lastSnapshot;
+        ws.lastSnapshot = next;
+        if (!previous?.facts) return;
+        const factsChanged = previous.facts !== next.facts || previous.contact !== next.contact;
+        const photosChanged = previous.photos !== next.photos;
+        const changed = factsChanged || photosChanged || previous.script !== next.script ||
+          previous.card !== next.card || previous.reel !== next.reel;
+        if (!changed) return;
+        if ((factsChanged || photosChanged) && state.kit) {
+          markAssetsStale(['priceCard', 'kit', 'reel'], factsChanged ? 'Property facts or contact changed' : 'Reel photos changed');
         }
-        if (snap.contact && curContact !== snap.contact) {
-          markAssetsStale(['priceCard', 'kit', 'reel'], 'Contact details changed');
-          snap.contact = curContact;
+        if ((factsChanged || previous.script !== next.script) && state.voice.audioBlob &&
+            !ws.replacingVoice) {
+          markAssetsStale(['voice', 'reel'], 'Narration inputs changed');
         }
-        if (snap.photoOrderSig && curOrderSig !== snap.photoOrderSig) {
-          markAssetsStale(['priceCard', 'kit', 'reel'], 'Reel photo order changed');
-          snap.photoOrderSig = curOrderSig;
+        if (state.reel.exportedBlob && (previous.card !== next.card || previous.reel !== next.reel || factsChanged || photosChanged)) {
+          markAssetsStale(['reel'], 'Reel inputs changed');
+          URL.revokeObjectURL(state.reel.exportedUrl);
+          state.reel.exportedUrl = null;
+          state.reel.exportedBlob = null;
+          document.getElementById('exportedVideoWrap').style.display = 'none';
         }
-        if (snap.voiceScript && curVoiceScript !== snap.voiceScript && state.voice.audioBlob) {
-          markAssetsStale(['voice', 'reel'], 'Voice script edited');
-          snap.voiceScript = curVoiceScript;
-        }
+        document.querySelectorAll('.six-checks-list input[data-manual-check]').forEach(box => { box.checked = false; });
       }
 
       function openWorkspaceDb() {
@@ -8843,201 +8903,163 @@ fact_check: every number or feature used, with the fact line it came from.`;
           readFactsFromForm();
           const db = await openWorkspaceDb();
 
-          const existingRecord = await new Promise(resolve => {
-            const tx = db.transaction('listings', 'readonly');
-            const req = tx.objectStore('listings').get(ws.listingId);
-            req.onsuccess = () => resolve(req.result || null);
-            req.onerror = () => resolve(null);
-          });
+          const assets = [];
+          const editVersion = ws.editVersion;
+          try {
+            for (const ph of state.photos.slice()) {
+              if (ph.persistedInDb) continue;
+              ph.origAssetId = `asset_${ws.listingId}_${ph.id}_orig`;
+              ph.fixedAssetId = `asset_${ws.listingId}_${ph.id}_fixed`;
+              for (const [assetId, assetType, canvas] of [
+                [ph.origAssetId, 'photo_orig', ph.origCanvas],
+                [ph.fixedAssetId, 'photo_fixed', ph.fixedCanvas]
+              ]) {
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+                if (!blob) throw new Error('A listing photo could not be saved.');
+                assets.push({ assetId, listingId: ws.listingId, assetType, originalFileName: ph.name,
+                  mimeType: blob.type, fileSize: blob.size, createdAt: Date.now(), blob });
+              }
+            }
 
-          if (
-            existingRecord &&
-            existingRecord.ownerTabId &&
-            existingRecord.ownerTabId !== ws.tabSessionId &&
-            existingRecord.revision > ws.revision
-          ) {
+            const voice = state.voice;
+            if (voice.audioBlob && !voice.persistedInDb) {
+              voice.assetId ||= `asset_${ws.listingId}_voice_${generateListingId()}`;
+              const blob = voice.audioBlob;
+              assets.push({ assetId: voice.assetId, listingId: ws.listingId, assetType: 'voice_audio',
+                originalFileName: `voice.${voice.audioExt}`, mimeType: blob.type || 'audio/wav',
+                fileSize: blob.size, createdAt: Date.now(), blob });
+            }
+            const voiceAssetId = voice.audioBlob ? voice.assetId : null;
+
+            const ordered = getOrderedReelPhotos();
+            const coverPhoto = ordered[0] || state.photos[0] || null;
+            let coverThumbDataUrl = '';
+            if (coverPhoto) {
+              const thumbBlob = await canvasToPngBlob(getChosenPhotoCanvas(coverPhoto), 360);
+              if (thumbBlob) {
+                coverThumbDataUrl = await new Promise(resolve => {
+                  const fr = new FileReader();
+                  fr.onload = () => resolve(fr.result || '');
+                  fr.onerror = () => resolve('');
+                  fr.readAsDataURL(thumbBlob);
+                });
+              }
+            }
+
+            const stats = computeCompletionStats();
+            ws.updatedAt = Date.now();
+            ws.lastOpenedAt = Date.now();
+            if (ws.editVersion !== editVersion) return true;
+            const nextRevision = ws.revision + 1;
+
+            const localityParts = (state.facts.locality || '').split(',');
+            const localityName = (localityParts[0] || '').trim();
+            const cityName = (localityParts.slice(1).join(',') || '').trim();
+
+            const listingRecord = {
+              id: ws.listingId,
+              schemaVersion: 1,
+              title: ws.title || computeDefaultListingTitle(),
+              createdAt: ws.createdAt,
+              updatedAt: ws.updatedAt,
+              lastOpenedAt: ws.lastOpenedAt,
+              status: ws.status,
+              archivedAt: ws.archivedAt,
+              propertyType: state.facts.homeType,
+              listingType: state.facts.listingType,
+              locality: localityName,
+              city: cityName,
+              price: state.facts.price,
+              completionPercentage: stats.pct,
+              coverAssetId: coverPhoto ? coverPhoto.fixedAssetId : null,
+              coverThumbDataUrl,
+              revision: nextRevision,
+              ownerTabId: ws.tabSessionId,
+              state: {
+                stationsDone: { ...state.stationsDone },
+                lastActiveStation: ws.lastActiveStation,
+                staleFlags: JSON.parse(JSON.stringify(ws.staleFlags)),
+                facts: { ...state.facts },
+                contactManuallyOverridden: state.contactManuallyOverridden,
+                photos: state.photos.map(p => ({
+                  id: p.id,
+                  name: p.name,
+                  roomName: p.roomName,
+                  useFixed: p.useFixed,
+                  ticked: p.ticked,
+                  detail: p.detail || '',
+                  flag: p.flag || '',
+                  tip: p.tip || '',
+                  origAssetId: p.origAssetId,
+                  fixedAssetId: p.fixedAssetId
+                })),
+                reelPhotoIds: [...state.reelPhotoIds],
+                kit: state.kit ? JSON.parse(JSON.stringify(state.kit)) : null,
+                priceCard: {
+                  ...state.priceCard,
+                  tag: document.getElementById('pcTagInput').value,
+                  price: document.getElementById('pcPriceInput').value,
+                  line: document.getElementById('pcLineInput').value,
+                  fact1: document.getElementById('pcFact1Input').value,
+                  fact2: document.getElementById('pcFact2Input').value,
+                  fact3: document.getElementById('pcFact3Input').value,
+                  cta: document.getElementById('pcCtaInput').value
+                },
+                voice: {
+                  mode: state.voice.mode,
+                  isAiVoice: state.voice.isAiVoice,
+                  audioExt: state.voice.audioExt,
+                  duration: state.voice.duration,
+                  assetId: voiceAssetId,
+                  script: document.getElementById('voiceScriptEditor').value,
+                  ttsVoice: document.getElementById('ttsVoiceSelect').value,
+                  ttsStyle: document.getElementById('ttsStyleSelect').value
+                },
+                reel: {
+                  look: state.reel.look,
+                  music: state.reel.music,
+                  watermarkPos: state.reel.watermarkPos,
+                  watermarkOpacity: state.reel.watermarkOpacity,
+                  selectedPageIndex: state.reel.selectedPageIndex
+                },
+                sixChecks: Array.from(document.querySelectorAll('.six-checks-list input[type="checkbox"]')).map(c => c.checked)
+              }
+            };
+
+            await new Promise((resolve, reject) => {
+              const tx = db.transaction(['listings', 'assets'], 'readwrite');
+              const listings = tx.objectStore('listings');
+              const lookup = listings.get(listingRecord.id);
+              let conflict = false;
+              lookup.onsuccess = () => {
+                const latest = lookup.result;
+                if (latest ? (latest.revision || 1) !== ws.revision : ws.hasSavedRecord) {
+                  conflict = true;
+                  tx.abort();
+                  return;
+                }
+                assets.forEach(asset => tx.objectStore('assets').put(asset));
+                listings.put(listingRecord);
+              };
+              tx.oncomplete = resolve;
+              tx.onabort = () => reject(conflict
+                ? new Error('Listing changed in another tab. Reopen it in a fresh tab before editing.')
+                : tx.error || new Error('Could not save listing.'));
+            });
+
+            ws.revision = nextRevision;
+            ws.hasSavedRecord = true;
+            if (ws.editVersion === editVersion) {
+              state.photos.forEach(photo => { photo.persistedInDb = true; });
+              if (voiceAssetId && voice.assetId === voiceAssetId) voice.persistedInDb = true;
+              ws.dirty = false;
+            }
+          } finally {
             db.close();
             ws.saving = false;
-            ws.dirty = true;
-            const dot = document.getElementById('wsAutoSaveDot');
-            const txt = document.getElementById('wsAutoSaveText');
-            dot.className = 'as-dot error';
-            txt.textContent = 'Modified in another tab. Click Save Now to overwrite or reopen from My Listings.';
-            document.getElementById('btnRetrySave').style.display = 'inline-flex';
-            return false;
           }
-
-          for (let i = 0; i < state.photos.length; i++) {
-            const ph = state.photos[i];
-            if (!ph.origAssetId) ph.origAssetId = `asset_${ws.listingId}_${ph.id}_orig`;
-            if (!ph.fixedAssetId) ph.fixedAssetId = `asset_${ws.listingId}_${ph.id}_fixed`;
-
-            if (!ph.persistedInDb) {
-              const origBlob = await new Promise(r => ph.origCanvas.toBlob(r, 'image/jpeg', 0.92));
-              const fixedBlob = await new Promise(r => ph.fixedCanvas.toBlob(r, 'image/jpeg', 0.92));
-              await new Promise((resolve, reject) => {
-                const tx = db.transaction('assets', 'readwrite');
-                const store = tx.objectStore('assets');
-                store.put({
-                  assetId: ph.origAssetId,
-                  listingId: ws.listingId,
-                  assetType: 'photo_orig',
-                  originalFileName: ph.name,
-                  mimeType: 'image/jpeg',
-                  fileSize: origBlob ? origBlob.size : 0,
-                  createdAt: Date.now(),
-                  blob: origBlob
-                });
-                store.put({
-                  assetId: ph.fixedAssetId,
-                  listingId: ws.listingId,
-                  assetType: 'photo_fixed',
-                  originalFileName: ph.name,
-                  mimeType: 'image/jpeg',
-                  fileSize: fixedBlob ? fixedBlob.size : 0,
-                  createdAt: Date.now(),
-                  blob: fixedBlob
-                });
-                tx.oncomplete = () => resolve();
-                tx.onerror = () => reject(tx.error);
-              });
-              ph.persistedInDb = true;
-            }
-          }
-
-          let voiceAssetId = null;
-          if (state.voice.audioBlob) {
-            if (!state.voice.assetId) {
-              state.voice.assetId = `asset_${ws.listingId}_voice_${Date.now()}`;
-            }
-            voiceAssetId = state.voice.assetId;
-            if (!state.voice.persistedInDb) {
-              await new Promise((resolve, reject) => {
-                const tx = db.transaction('assets', 'readwrite');
-                tx.objectStore('assets').put({
-                  assetId: voiceAssetId,
-                  listingId: ws.listingId,
-                  assetType: 'voice_audio',
-                  originalFileName: `voice.${state.voice.audioExt || 'wav'}`,
-                  mimeType: state.voice.audioBlob.type || 'audio/wav',
-                  fileSize: state.voice.audioBlob.size,
-                  createdAt: Date.now(),
-                  blob: state.voice.audioBlob
-                });
-                tx.oncomplete = () => resolve();
-                tx.onerror = () => reject(tx.error);
-              });
-              state.voice.persistedInDb = true;
-            }
-          }
-
-          const ordered = getOrderedReelPhotos();
-          const coverPhoto = ordered[0] || state.photos[0] || null;
-          let coverThumbDataUrl = '';
-          if (coverPhoto) {
-            const thumbBlob = await canvasToPngBlob(getChosenPhotoCanvas(coverPhoto), 360);
-            if (thumbBlob) {
-              coverThumbDataUrl = await new Promise(resolve => {
-                const fr = new FileReader();
-                fr.onload = () => resolve(fr.result || '');
-                fr.onerror = () => resolve('');
-                fr.readAsDataURL(thumbBlob);
-              });
-            }
-          }
-
-          const stats = computeCompletionStats();
-          ws.updatedAt = Date.now();
-          ws.lastOpenedAt = Date.now();
-          ws.revision = (existingRecord ? Math.max(ws.revision, existingRecord.revision || 1) : ws.revision) + 1;
-
-          const localityParts = (state.facts.locality || '').split(',');
-          const localityName = (localityParts[0] || '').trim();
-          const cityName = (localityParts.slice(1).join(',') || '').trim();
-
-          const listingRecord = {
-            id: ws.listingId,
-            schemaVersion: 1,
-            title: ws.title || computeDefaultListingTitle(),
-            createdAt: ws.createdAt,
-            updatedAt: ws.updatedAt,
-            lastOpenedAt: ws.lastOpenedAt,
-            status: ws.status,
-            archivedAt: ws.archivedAt,
-            propertyType: state.facts.homeType,
-            listingType: state.facts.listingType,
-            locality: localityName,
-            city: cityName,
-            price: state.facts.price,
-            completionPercentage: stats.pct,
-            coverAssetId: coverPhoto ? coverPhoto.fixedAssetId : null,
-            coverThumbDataUrl,
-            revision: ws.revision,
-            ownerTabId: ws.tabSessionId,
-            state: {
-              stationsDone: { ...state.stationsDone },
-              lastActiveStation: ws.lastActiveStation,
-              staleFlags: JSON.parse(JSON.stringify(ws.staleFlags)),
-              facts: { ...state.facts },
-              contactManuallyOverridden: state.contactManuallyOverridden,
-              photos: state.photos.map(p => ({
-                id: p.id,
-                name: p.name,
-                roomName: p.roomName,
-                useFixed: p.useFixed,
-                ticked: p.ticked,
-                detail: p.detail || '',
-                flag: p.flag || '',
-                tip: p.tip || '',
-                origAssetId: p.origAssetId,
-                fixedAssetId: p.fixedAssetId
-              })),
-              reelPhotoIds: [...state.reelPhotoIds],
-              kit: state.kit ? JSON.parse(JSON.stringify(state.kit)) : null,
-              priceCard: {
-                ...state.priceCard,
-                tag: document.getElementById('pcTagInput').value,
-                price: document.getElementById('pcPriceInput').value,
-                line: document.getElementById('pcLineInput').value,
-                fact1: document.getElementById('pcFact1Input').value,
-                fact2: document.getElementById('pcFact2Input').value,
-                fact3: document.getElementById('pcFact3Input').value,
-                cta: document.getElementById('pcCtaInput').value
-              },
-              voice: {
-                mode: state.voice.mode,
-                isAiVoice: state.voice.isAiVoice,
-                audioExt: state.voice.audioExt,
-                duration: state.voice.duration,
-                assetId: voiceAssetId,
-                script: document.getElementById('voiceScriptEditor').value,
-                ttsVoice: document.getElementById('ttsVoiceSelect').value,
-                ttsStyle: document.getElementById('ttsStyleSelect').value
-              },
-              reel: {
-                look: state.reel.look,
-                music: state.reel.music,
-                watermarkPos: state.reel.watermarkPos,
-                watermarkOpacity: state.reel.watermarkOpacity,
-                selectedPageIndex: state.reel.selectedPageIndex
-              },
-              sixChecks: Array.from(document.querySelectorAll('.six-checks-list input[type="checkbox"]')).map(c => c.checked)
-            }
-          };
-
-          await new Promise((resolve, reject) => {
-            const tx = db.transaction('listings', 'readwrite');
-            tx.objectStore('listings').put(listingRecord);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-          });
-
-          db.close();
           saveWorkspacePrefs({ lastOpenedListingId: ws.listingId });
-
           ws.storageAvailable = true;
-          ws.dirty = false;
-          ws.saving = false;
           ws.lastSavedAt = Date.now();
           updateWorkspaceHeaderUI();
           refreshWorkspaceCountBadge();
@@ -9046,9 +9068,9 @@ fact_check: every number or feature used, with the fact line it came from.`;
           ws.saving = false;
           ws.storageAvailable = err?.name !== 'SecurityError';
           updateWorkspaceHeaderUI();
-          if (err?.name === 'QuotaExceededError') {
-            document.getElementById('wsAutoSaveText').textContent = 'Storage nearly full. Export a listing backup or clear old archives.';
-          }
+          document.getElementById('wsAutoSaveDot').className = 'as-dot error';
+          document.getElementById('wsAutoSaveText').textContent = err.message || 'Could not save listing.';
+          document.getElementById('btnRetrySave').style.display = 'inline-flex';
           return false;
         }
       }
@@ -9063,8 +9085,10 @@ fact_check: every number or feature used, with the fact line it came from.`;
       function scheduleAutoSave(immediate) {
         const ws = state.workspace;
         ws.dirty = true;
+        ws.editVersion = (ws.editVersion || 0) + 1;
         evaluateListingDependencies();
         updateWorkspaceHeaderUI();
+        scheduleValidation(false);
 
         if (ws.saveTimer) {
           clearTimeout(ws.saveTimer);
@@ -9082,13 +9106,14 @@ fact_check: every number or feature used, with the fact line it came from.`;
       }
 
       async function flushPendingAutoSave() {
-        if (state.workspace.saveTimer) {
-          clearTimeout(state.workspace.saveTimer);
-          state.workspace.saveTimer = null;
+        const ws = state.workspace;
+        await ws.saveQueue;
+        while (ws.dirty) {
+          clearTimeout(ws.saveTimer);
+          ws.saveTimer = null;
+          if (!await enqueueSave()) return false;
         }
-        if (state.workspace.dirty) {
-          await enqueueSave();
-        }
+        return true;
       }
 
       function blobToCanvas(blob) {
@@ -9113,7 +9138,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
       }
 
       async function resumeSavedListingById(listingId) {
-        await flushPendingAutoSave();
+        if (!await flushPendingAutoSave()) return false;
         pauseReel();
         const msgEl = document.getElementById('msg-workspace');
         if (msgEl) {
@@ -9158,6 +9183,8 @@ fact_check: every number or feature used, with the fact line it came from.`;
           ws.status = record.status || 'draft';
           ws.archivedAt = record.archivedAt || null;
           ws.revision = record.revision || 1;
+          ws.hasSavedRecord = true;
+          ws.editVersion = 0;
           ws.dirty = false;
           ws.lastSavedAt = record.updatedAt || Date.now();
           ws.lastActiveStation = st.lastActiveStation || 1;
@@ -9230,10 +9257,12 @@ fact_check: every number or feature used, with the fact line it came from.`;
             if (vRec?.blob) {
               state.voice.assetId = vMeta.assetId;
               state.voice.persistedInDb = true;
-              applyLoadedVoiceBlob(vRec.blob, vMeta.audioExt || 'wav', Boolean(vMeta.isAiVoice));
+              await applyLoadedVoiceBlob(vRec.blob, vMeta.audioExt || 'wav', Boolean(vMeta.isAiVoice), vMeta.assetId);
             }
           }
 
+          state.lastValidKit = null;
+          document.getElementById('btnRestoreLastValidKit').style.display = 'none';
           if (st.kit) {
             applyKitObject(st.kit, false);
           } else {
@@ -9278,12 +9307,8 @@ fact_check: every number or feature used, with the fact line it came from.`;
             if (dot) dot.classList.toggle('done', val);
           }
 
-          ws.lastSnapshot = {
-            price: state.facts.price,
-            contact: state.facts.contact,
-            photoOrderSig: state.reelPhotoIds.join(','),
-            voiceScript: document.getElementById('voiceScriptEditor').value
-          };
+          ws.lastSnapshot = null;
+          evaluateListingDependencies();
 
           onPhotosUpdated();
           renderStaleBanner();
@@ -9338,7 +9363,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
       }
 
       async function createFreshListingWorkspace(useDemoData) {
-        await flushPendingAutoSave();
+        if (!await flushPendingAutoSave()) return false;
         pauseReel();
 
         const ws = state.workspace;
@@ -9349,6 +9374,9 @@ fact_check: every number or feature used, with the fact line it came from.`;
         ws.status = 'draft';
         ws.archivedAt = null;
         ws.revision = 1;
+        ws.hasSavedRecord = false;
+        ws.editVersion = 0;
+        ws.lastSnapshot = null;
         ws.dirty = false;
         ws.lastSavedAt = null;
         ws.lastActiveStation = 1;
@@ -9406,6 +9434,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
 
         state.photos = [];
         state.reelPhotoIds = [];
+        state.lastValidKit = null;
         clearLoadedVoice();
         setVoiceMode('ai');
         if (state.reel.exportedUrl) URL.revokeObjectURL(state.reel.exportedUrl);
@@ -9426,6 +9455,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
 
         onPhotosUpdated();
         buildTemplateWithoutAI();
+        evaluateListingDependencies();
         renderStaleBanner();
         updateDownloadChecklist();
         updateWorkspaceHeaderUI();
@@ -9476,7 +9506,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
       }
 
       async function openMyListingsModal() {
-        await flushPendingAutoSave();
+        if (!await flushPendingAutoSave()) return false;
         const modal = document.getElementById('myListingsModal');
         modal.classList.add('open');
         const prefs = loadWorkspacePrefs();
@@ -9731,23 +9761,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
               updateWorkspaceHeaderUI();
               await enqueueSave();
             } else {
-              const db = await openWorkspaceDb();
-              const rec = await new Promise(r => {
-                const tx = db.transaction('listings', 'readonly');
-                const req = tx.objectStore('listings').get(listingId);
-                req.onsuccess = () => r(req.result || null);
-                req.onerror = () => r(null);
-              });
-              if (rec) {
-                rec.title = nextTitle;
-                rec.updatedAt = Date.now();
-                await new Promise(r => {
-                  const tx = db.transaction('listings', 'readwrite');
-                  tx.objectStore('listings').put(rec);
-                  tx.oncomplete = () => r();
-                });
-              }
-              db.close();
+              await updateSavedListing(listingId, rec => { rec.title = nextTitle; });
             }
             if (document.getElementById('myListingsModal').classList.contains('open')) {
               await renderMyListingsDashboard();
@@ -9780,7 +9794,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
             body.appendChild(optB);
           },
           onConfirm: async () => {
-            await flushPendingAutoSave();
+            if (!await flushPendingAutoSave()) return false;
             const db = await openWorkspaceDb();
             const src = await new Promise(r => {
               const tx = db.transaction('listings', 'readonly');
@@ -9921,28 +9935,51 @@ fact_check: every number or feature used, with the fact line it came from.`;
         });
       }
 
-      async function toggleArchiveListingById(listingId, shouldArchive) {
-        await flushPendingAutoSave();
+      async function updateSavedListing(listingId, update) {
         const db = await openWorkspaceDb();
-        const rec = await new Promise(r => {
-          const tx = db.transaction('listings', 'readonly');
-          const req = tx.objectStore('listings').get(listingId);
-          req.onsuccess = () => r(req.result || null);
-          req.onerror = () => r(null);
-        });
-        if (rec) {
-          rec.status = shouldArchive ? 'archived' : 'draft';
-          rec.archivedAt = shouldArchive ? Date.now() : null;
-          rec.updatedAt = Date.now();
-          await new Promise(r => {
+        try {
+          return await new Promise((resolve, reject) => {
             const tx = db.transaction('listings', 'readwrite');
-            tx.objectStore('listings').put(rec);
-            tx.oncomplete = () => r();
+            const store = tx.objectStore('listings');
+            const request = store.get(listingId);
+            let saved;
+            request.onsuccess = () => {
+              const rec = request.result;
+              if (!rec) return;
+              const ws = state.workspace;
+              if (listingId === ws.listingId && (rec.revision || 1) !== ws.revision) {
+                tx.abort();
+                return;
+              }
+              update(rec);
+              rec.revision = (rec.revision || 1) + 1;
+              rec.updatedAt = Date.now();
+              store.put(rec);
+              saved = rec;
+            };
+            tx.oncomplete = () => resolve(saved);
+            tx.onabort = () => reject(tx.error || new Error('Listing changed in another tab.'));
           });
+        } finally {
+          db.close();
         }
-        db.close();
+      }
 
-        if (listingId === state.workspace.listingId) {
+      async function toggleArchiveListingById(listingId, shouldArchive) {
+        if (!await flushPendingAutoSave()) return false;
+        let saved;
+        try {
+          saved = await updateSavedListing(listingId, rec => {
+            rec.status = shouldArchive ? 'archived' : 'draft';
+            rec.archivedAt = shouldArchive ? Date.now() : null;
+          });
+        } catch (error) {
+          document.getElementById('msg-workspace').textContent = error.message;
+          return false;
+        }
+
+        if (saved && listingId === state.workspace.listingId) {
+          state.workspace.revision = saved.revision;
           state.workspace.status = shouldArchive ? 'archived' : 'draft';
           state.workspace.archivedAt = shouldArchive ? Date.now() : null;
           updateWorkspaceHeaderUI();
@@ -9970,6 +10007,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
             body.appendChild(p2);
           },
           onConfirm: async () => {
+            if (!await flushPendingAutoSave()) return;
             const db = await openWorkspaceDb();
             const assetKeys = await new Promise(r => {
               const tx = db.transaction('assets', 'readonly');
@@ -9989,6 +10027,9 @@ fact_check: every number or feature used, with the fact line it came from.`;
 
             await refreshWorkspaceCountBadge();
             if (listingId === state.workspace.listingId) {
+              clearTimeout(state.workspace.saveTimer);
+              state.workspace.saveTimer = null;
+              state.workspace.dirty = false;
               const remaining = await getAllSavedListings();
               if (remaining.length > 0) {
                 await resumeSavedListingById(remaining[0].id);
@@ -10008,7 +10049,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
       // COMPLETE LISTING PORTABLE BACKUP EXPORT & IMPORT (.listingstudio.zip)
       // =========================================================================
       async function exportListingBackupById(listingId) {
-        await flushPendingAutoSave();
+        if (!await flushPendingAutoSave()) return false;
         const msgEl = document.getElementById('msg-workspace');
         try {
           const db = await openWorkspaceDb();
@@ -10028,11 +10069,14 @@ fact_check: every number or feature used, with the fact line it came from.`;
 
           if (!rec) throw new Error('Listing not found.');
 
+          const referencedIds = new Set((rec.state?.photos || []).flatMap(photo => [photo.origAssetId, photo.fixedAssetId]));
+          if (rec.state?.voice?.assetId) referencedIds.add(rec.state.voice.assetId);
           const zipFiles = [];
           const assetManifest = [];
           for (let i = 0; i < assets.length; i++) {
             const a = assets[i];
-            if (!a.blob) continue;
+            if (!referencedIds.has(a.assetId)) continue;
+            if (!a.blob) throw new Error('A listing asset is missing.');
             const ext = a.assetType === 'voice_audio' ? (rec.state?.voice?.audioExt || 'wav') : 'jpg';
             const relPath = `assets/${a.assetId}.${ext}`;
             const bytes = new Uint8Array(await a.blob.arrayBuffer());
@@ -10046,6 +10090,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
             });
           }
 
+          if (assetManifest.length !== referencedIds.size) throw new Error('A listing asset is missing.');
           const projectManifest = {
             format: 'listingstudio-backup',
             schemaVersion: 1,
@@ -10081,8 +10126,13 @@ fact_check: every number or feature used, with the fact line it came from.`;
         const decoder = new TextDecoder();
         const entries = new Map();
         let offset = 0;
+        const end = bytes.length - 22;
+        if (end < 0 || view.getUint32(end, true) !== 0x06054b50 ||
+            view.getUint16(end + 20, true) !== 0) throw new Error('Missing ZIP directory.');
+        const directory = view.getUint32(end + 16, true);
+        if (directory + view.getUint32(end + 12, true) !== end) throw new Error('Invalid ZIP directory.');
 
-        while (offset + 30 <= bytes.length) {
+        while (offset + 30 <= directory) {
           const sig = view.getUint32(offset, true);
           if (sig === 0x02014b50 || sig === 0x06054b50) break;
           if (sig !== 0x04034b50) throw new Error('Invalid ZIP header signature.');
@@ -10098,7 +10148,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
           if (compSize !== uncompSize) throw new Error('Corrupted ZIP entry size.');
           const dataStart = offset + 30 + nameLen + extraLen;
           const dataEnd = dataStart + compSize;
-          if (dataEnd > bytes.length) throw new Error('Truncated ZIP archive.');
+          if (dataEnd > directory) throw new Error('Truncated ZIP archive.');
 
           const fileName = decoder.decode(bytes.slice(offset + 30, offset + 30 + nameLen));
           if (!fileName || fileName.includes('..') || fileName.startsWith('/') || fileName.includes('\\')) {
@@ -10108,8 +10158,15 @@ fact_check: every number or feature used, with the fact line it came from.`;
             throw new Error('Disallowed executable or script file inside backup archive.');
           }
 
-          entries.set(fileName, bytes.slice(dataStart, dataEnd));
+          const content = bytes.slice(dataStart, dataEnd);
+          if (entries.has(fileName) || crc32Bytes(content) !== view.getUint32(offset + 14, true)) {
+            throw new Error('Duplicate or corrupted ZIP entry.');
+          }
+          entries.set(fileName, content);
           offset = dataEnd;
+        }
+        if (offset !== directory || entries.size !== view.getUint16(end + 10, true)) {
+          throw new Error('Incomplete ZIP entries.');
         }
         return entries;
       }
@@ -10135,71 +10192,101 @@ fact_check: every number or feature used, with the fact line it came from.`;
           }
 
           const importedRec = manifest.listing;
-          const db = await openWorkspaceDb();
-          const existing = await new Promise(r => {
-            const tx = db.transaction('listings', 'readonly');
-            const req = tx.objectStore('listings').get(importedRec.id);
-            req.onsuccess = () => r(req.result || null);
-            req.onerror = () => r(null);
-          });
+          const restoredState = importedRec.state;
+          if (!isRecord(importedRec) || typeof importedRec.title !== 'string' ||
+              !isRecord(restoredState) || !isRecord(restoredState.facts) ||
+              Object.values(restoredState.facts).some(value => typeof value !== 'string') ||
+              !Array.isArray(restoredState.photos) || !Array.isArray(restoredState.reelPhotoIds) ||
+              !Array.isArray(manifest.assets) || !isRecord(restoredState.voice) ||
+              !isRecord(restoredState.priceCard) || !isRecord(restoredState.reel) ||
+              (restoredState.sixChecks != null && !Array.isArray(restoredState.sixChecks)) ||
+              (restoredState.staleFlags != null && (!isRecord(restoredState.staleFlags) ||
+                !Array.isArray(restoredState.staleFlags.reasons)))) {
+            throw new Error('Backup listing data is invalid.');
+          }
 
-          const targetId = existing ? generateListingId() : (importedRec.id || generateListingId());
-          const targetTitle = existing ? `${importedRec.title || 'Imported Listing'} (Imported)` : (importedRec.title || 'Imported Listing');
-          const idRemap = new Map();
-
-          for (const aMeta of (manifest.assets || [])) {
-            const assetBytes = entries.get(aMeta.path);
-            if (!assetBytes) continue;
-            const allowedMime = ['image/jpeg', 'image/png', 'audio/wav', 'audio/webm', 'audio/mpeg', 'audio/mp4'];
-            const mime = allowedMime.includes(aMeta.mimeType) ? aMeta.mimeType : 'application/octet-stream';
-            const newAssetId = existing ? `asset_${targetId}_${Math.random().toString(36).slice(2, 8)}` : aMeta.assetId;
-            idRemap.set(aMeta.assetId, newAssetId);
-
-            await new Promise((resolve, reject) => {
-              const tx = db.transaction('assets', 'readwrite');
-              tx.objectStore('assets').put({
-                assetId: newAssetId,
-                listingId: targetId,
-                assetType: aMeta.assetType,
-                originalFileName: aMeta.originalFileName || 'asset',
-                mimeType: mime,
-                fileSize: assetBytes.length,
-                createdAt: Date.now(),
-                blob: new Blob([assetBytes], { type: mime })
-              });
-              tx.oncomplete = () => resolve();
-              tx.onerror = () => reject(tx.error);
+          const targetId = generateListingId();
+          const targetTitle = `${importedRec.title || 'Imported Listing'} (Imported)`;
+          const importedAssets = new Map();
+          for (const meta of manifest.assets) {
+            const types = {
+              photo_orig: /^image\/(jpeg|png)$/,
+              photo_fixed: /^image\/(jpeg|png)$/,
+              voice_audio: /^(audio\/[a-z0-9.+-]+|video\/(webm|mp4))(;.*)?$/i
+            };
+            const bytes = entries.get(meta?.path);
+            if (typeof meta?.assetId !== 'string' || importedAssets.has(meta.assetId) ||
+                !Object.hasOwn(types, meta.assetType) || !types[meta.assetType].test(meta.mimeType) || !bytes?.length) {
+              throw new Error('Backup contains a missing or invalid asset.');
+            }
+            importedAssets.set(meta.assetId, {
+              assetId: `asset_${targetId}_${importedAssets.size}`,
+              listingId: targetId,
+              assetType: meta.assetType,
+              originalFileName: typeof meta.originalFileName === 'string' ? meta.originalFileName : 'asset',
+              mimeType: meta.mimeType,
+              fileSize: bytes.length,
+              createdAt: Date.now(),
+              blob: new Blob([bytes], { type: meta.mimeType })
             });
           }
-
-          const restoredState = importedRec.state || {};
-          if (Array.isArray(restoredState.photos)) {
-            restoredState.photos.forEach(p => {
-              if (idRemap.has(p.origAssetId)) p.origAssetId = idRemap.get(p.origAssetId);
-              if (idRemap.has(p.fixedAssetId)) p.fixedAssetId = idRemap.get(p.fixedAssetId);
-            });
+          const referencedAsset = (id, type) => {
+            const asset = importedAssets.get(id);
+            if (!asset || asset.assetType !== type) throw new Error('Backup asset reference is invalid.');
+            return asset;
+          };
+          const photoIds = new Set();
+          for (const photo of restoredState.photos) {
+            if (!isRecord(photo) || typeof photo.id !== 'string' || photoIds.has(photo.id) ||
+                typeof photo.name !== 'string' || typeof photo.roomName !== 'string') {
+              throw new Error('Backup photo details are invalid.');
+            }
+            photoIds.add(photo.id);
+            const original = referencedAsset(photo.origAssetId, 'photo_orig');
+            const enhanced = referencedAsset(photo.fixedAssetId, 'photo_fixed');
+            for (const asset of [original, enhanced]) {
+              const bitmap = await createImageBitmap(asset.blob);
+              bitmap.close();
+            }
+            photo.origAssetId = original.assetId;
+            photo.fixedAssetId = enhanced.assetId;
           }
-          if (restoredState.voice?.assetId && idRemap.has(restoredState.voice.assetId)) {
-            restoredState.voice.assetId = idRemap.get(restoredState.voice.assetId);
+          if (new Set(restoredState.reelPhotoIds).size !== restoredState.reelPhotoIds.length ||
+              restoredState.reelPhotoIds.some(id => !photoIds.has(id)) ||
+              (restoredState.kit && validateKitStructure(restoredState.kit, restoredState.staleFlags?.kit ? 8 : restoredState.reelPhotoIds.length).length)) {
+            throw new Error('Backup reel or kit is invalid.');
           }
+          if (restoredState.voice.assetId) {
+            const audio = referencedAsset(restoredState.voice.assetId, 'voice_audio');
+            const audioContext = new OfflineAudioContext(1, 1, 44100);
+            await audioContext.decodeAudioData(await audio.blob.arrayBuffer());
+            restoredState.voice.assetId = audio.assetId;
+          }
+          if (!await flushPendingAutoSave()) return false;
 
           const finalRec = {
             ...importedRec,
             id: targetId,
             title: targetTitle,
+            status: 'draft',
+            revision: 1,
             updatedAt: Date.now(),
             lastOpenedAt: Date.now(),
-            coverAssetId: idRemap.get(importedRec.coverAssetId) || importedRec.coverAssetId || null,
+            coverAssetId: importedAssets.get(importedRec.coverAssetId)?.assetId || null,
             state: restoredState
           };
-
-          await new Promise((resolve, reject) => {
-            const tx = db.transaction('listings', 'readwrite');
-            tx.objectStore('listings').put(finalRec);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-          });
-          db.close();
+          const db = await openWorkspaceDb();
+          try {
+            await new Promise((resolve, reject) => {
+              const tx = db.transaction(['listings', 'assets'], 'readwrite');
+              importedAssets.forEach(asset => tx.objectStore('assets').add(asset));
+              tx.objectStore('listings').add(finalRec);
+              tx.oncomplete = resolve;
+              tx.onabort = () => reject(tx.error || new Error('Could not import listing.'));
+            });
+          } finally {
+            db.close();
+          }
 
           await refreshWorkspaceCountBadge();
           await resumeSavedListingById(targetId);
@@ -10321,9 +10408,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
 
       // Stale Banner Quick Refresh Buttons
       document.getElementById('btnDismissStaleBanner').addEventListener('click', () => {
-        state.workspace.staleFlags = { priceCard: false, kit: false, voice: false, reel: false, reasons: [] };
-        renderStaleBanner();
-        updateWorkspaceHeaderUI();
+        document.getElementById('staleAssetBanner').classList.remove('visible');
       });
       document.getElementById('btnStaleRefreshCard').addEventListener('click', () => {
         const f = state.facts;
@@ -10342,11 +10427,9 @@ fact_check: every number or feature used, with the fact line it came from.`;
         scheduleAutoSave(false);
       });
       document.getElementById('btnStaleJumpVoice').addEventListener('click', () => {
-        clearStaleTarget('voice');
         document.getElementById('station-5').scrollIntoView({ behavior: 'smooth' });
       });
       document.getElementById('btnStaleJumpReel').addEventListener('click', () => {
-        clearStaleTarget('reel');
         document.getElementById('station-6').scrollIntoView({ behavior: 'smooth' });
       });
 
@@ -10423,6 +10506,7 @@ fact_check: every number or feature used, with the fact line it came from.`;
             state.workspace.title = computeDefaultListingTitle();
             writeFactsToForm();
             buildTemplateWithoutAI();
+            evaluateListingDependencies();
             renderPriceCard();
             updateWorkspaceHeaderUI();
             await enqueueSave();
