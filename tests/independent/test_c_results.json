@@ -1,0 +1,11 @@
+{
+  "passed": [
+    "first_listing_created_and_saved",
+    "auto_save_rapid_edits",
+    "new_listing_creates_empty_workspace",
+    "second_listing_isolated_data",
+    "my_listings_shows_both"
+  ],
+  "failed": [],
+  "errors": []
+}

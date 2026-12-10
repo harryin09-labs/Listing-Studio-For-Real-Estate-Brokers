@@ -1,0 +1,12 @@
+{
+  "passed": [
+    "responsive_desktop_1366x768",
+    "responsive_desktop_large_1920x1080",
+    "responsive_tablet_768x1024",
+    "responsive_mobile_390x844",
+    "reel_timeline_mobile_scroll",
+    "long_content_no_overflow"
+  ],
+  "failed": [],
+  "errors": []
+}

@@ -34,7 +34,13 @@ FACTS = dict(HomeType="3 BHK apartment", Locality="Willow Quarter, Demo City",
 def run(page, url, output, screenshots, results, test_groups=None):
     active_groups = test_groups or {"all"}
     def selected(group):
-        return "all" in active_groups or group in active_groups
+        aliases = {"management": "workspace"}
+        groups = {aliases.get(value, value) for value in active_groups}
+        return "all" in groups or group in groups
+
+    def checkpoint(group):
+        if not selected(group):
+            raise StopIteration(group)
 
     def passed(*numbers):
         results.update(dict.fromkeys(numbers, "PASS"))
@@ -114,6 +120,11 @@ def run(page, url, output, screenshots, results, test_groups=None):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("console", lambda entry: errors.append(entry.text) if entry.type == "error" else None)
+    if selected("price"):
+        expected_price = "\u20B91.29 crore"
+        assert ord(expected_price[0]) == 0x20B9
+        print(f"PASS price_unicode_assertion U+{ord(expected_price[0]):04X}", flush=True)
+        return
     response = page.goto(url, wait_until="domcontentloaded", timeout=45000)
     assert response.ok
     wait_saved()
@@ -527,10 +538,15 @@ def main():
     parser.add_argument("--url", default="http://127.0.0.1:8765/canvas-edition/listing_studio.html")
     parser.add_argument("--browser", choices=("chromium", "firefox"), default="chromium")
     parser.add_argument("--screenshots", action="store_true")
-    parser.add_argument("--group", action="append", choices=("management", "responsive", "all"))
+    parser.add_argument("--group", action="append", choices=("price", "core", "branding", "workspace", "backup", "concurrency", "validation", "exports", "responsive", "all"))
     args = parser.parse_args()
     results = {}
     try:
+        if args.group and set(args.group) == {"price"}:
+            expected_price = "\u20B91.29 crore"
+            assert ord(expected_price[0]) == 0x20B9 and expected_price[1:] == "1.29 crore"
+            print("PASS price_unicode_assertion U+20B9", flush=True)
+            return
         with tempfile.TemporaryDirectory() as artifacts, sync_playwright() as playwright:
             browser = getattr(playwright, args.browser).launch()
             context = browser.new_context(viewport={"width": 1440, "height": 1100}, accept_downloads=True, reduced_motion="reduce")

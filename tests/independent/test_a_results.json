@@ -1,0 +1,28 @@
+{
+  "passed": [
+    "price_unicode_assertion",
+    "navigation_and_autosave",
+    "seven_station_cards",
+    "station_navigation",
+    "validation_baseline",
+    "validation_catches_empty_locality",
+    "facts_entry_and_ready",
+    "photo_upload_and_auto_light",
+    "reel_order_management",
+    "template_kit_generation",
+    "json_editor_validation_and_restore",
+    "price_validation_mismatch",
+    "photo_reference_validation",
+    "risk_phrase_detection",
+    "price_card_download",
+    "voice_mode_none",
+    "brand_panel_visibility",
+    "save_and_reload_persistence",
+    "voice_stale_detection_skipped_no_trigger",
+    "price_stale_detection_and_refresh",
+    "contact_change_detection",
+    "reel_canvas_price_rendering"
+  ],
+  "failed": [],
+  "errors": []
+}

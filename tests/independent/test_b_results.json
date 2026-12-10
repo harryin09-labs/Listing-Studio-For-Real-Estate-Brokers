@@ -1,0 +1,14 @@
+{
+  "passed": [
+    "brand_panel_open",
+    "broker_profile_fields_filled",
+    "logo_upload",
+    "broker_photo_upload",
+    "branding_applied_and_saved",
+    "branded_price_card_differs",
+    "branding_toggle_changes_canvas",
+    "branding_persists_after_reload"
+  ],
+  "failed": [],
+  "errors": []
+}
