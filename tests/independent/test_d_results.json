@@ -1,0 +1,11 @@
+{
+  "passed": [
+    "listing_created_for_backup",
+    "backup_export_valid",
+    "backup_restore_works",
+    "corrupted_zip_rejected",
+    "foreign_reference_rejected"
+  ],
+  "failed": [],
+  "errors": []
+}

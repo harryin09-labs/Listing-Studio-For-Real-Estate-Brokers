@@ -1,0 +1,11 @@
+{
+  "passed": [
+    "price_card_unbranded_download",
+    "price_card_branded_download",
+    "reel_export_valid",
+    "zip_package_valid",
+    "reel_playback_works"
+  ],
+  "failed": [],
+  "errors": []
+}

@@ -1,0 +1,13 @@
+{
+  "passed": [
+    "initial_listing_created",
+    "peer_tab_loads_same_data",
+    "first_tab_edit_saved",
+    "stale_tab_save_detects_conflict",
+    "peer_new_listing_preserves_stale_edit",
+    "peer_reload_gets_winning_edit",
+    "concurrency_protection_works"
+  ],
+  "failed": [],
+  "errors": []
+}
