@@ -4,11 +4,12 @@
     "price_mismatch_validation",
     "photo_reference_validation_runs",
     "risk_phrase_detection",
-    "stale_voice_detection_skipped",
     "stale_price_card_detection",
     "stale_reel_detection",
     "contact_change_detection",
-    "audio_upload_handled"
+    "audio_upload_handled",
+    "stale_voice_detection_feature_limitation",
+    "malformed_audio_blocks_ready_to_share"
   ],
   "failed": [],
   "errors": []
